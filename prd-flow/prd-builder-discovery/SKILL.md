@@ -672,7 +672,7 @@ Auto Phase 후반 종료 시 `gate2/13-discovery-report.md`를 생성하고 사�
 
 통과 선택 시:
 
-1. **Full PRD 마크다운 생성**: `notion-pages/full-prd.md`. 결측치는 `[추가 확인 필요: ...]`로 표기한다.
+1. **Full PRD 마크다운 생성**: `notion-pages/full-prd.md`. 결측치는 `[추가 확인 필요: ...]`로 표기한다. 표기하기 전에 항목을 거른다. 채울 수 있는 항목을 질문으로 남기지 않는다. 항목마다 ① PRD·결정 기록·정책 문서·소스코드·공개 자료에서 찾을 수 있는지, ② 이미 정해진 전제에서 추론할 수 있는지, ③ 담당 기획자가 정할 정책인지를 순서대로 확인하고, 셋 다 아닌 것만 남긴다. 남기는 항목에는 누구에게 무엇을 묻는지, 어디를 찾아봤는지, 답이 오기 전까지 쓸 기본값을 적는다. 「어떻게 표시할지 정해야 한다」처럼 결정을 요구하는 문장은 개발자에게 보내는 질문에 둘 수 없으며, 담당 기획자가 정할 것으로 옮긴다.
 2. **작성·검토 기준 적용**: `../shared/references/full-prd-template.md`를 형식 정본으로 사용한다. 문제 표·독립 문서·코드 설명·KPI 3개와 측정 방법을 적용한다. Epic 구조와 핵심 요구사항 소제목은 `references/full-prd-epic-guidelines.md`를 따른다. Epic 이름 규칙과 요구사항 소제목 규칙을 구분하고, 특정 문형·콜론·글자 수를 강제하지 않는다.
 
 3. **notion-organizer 호출** (`mode: prd-consolidation`) — **context.json `notion_upload: true`일 때만**:
