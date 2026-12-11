@@ -19,6 +19,10 @@ import {
 } from "./web-provider-lib.mjs";
 
 const JUDGE_VERSION = "1.0.0";
+const ANDROID_ATTRIBUTE_STATES = new Map([
+  ["enabled", ["enabled", "true"]], ["disabled", ["enabled", "false"]],
+  ["checked", ["checked", "true"]], ["unchecked", ["checked", "false"]],
+]);
 const HASH_PATTERN = /^sha256:[0-9a-f]{64}$/;
 const EVIDENCE_KINDS = new Set([
   "structured_log", "dom_state", "accessibility_state", "ui_hierarchy",
@@ -174,7 +178,17 @@ function evidenceCandidates(rule, runbook, runnerOutput, evidenceById) {
   } else {
     ids = [...evidenceById.keys()];
   }
-  const candidates = ids.map((id) => evidenceById.get(id)).filter((item) => item?.kind === rule.evidence_kind);
+  let candidates = ids.map((id) => evidenceById.get(id)).filter((item) => item?.kind === rule.evidence_kind);
+  if (runbook.runner_provider === "native-android" && rule.evidence_kind === "locator_result") {
+    const step = runbook.steps.find((step) => step.id === plan?.after_step_id);
+    const expected = ANDROID_ATTRIBUTE_STATES.get(step?.provider_args?.state);
+    if (expected) {
+      const [name, value] = expected;
+      candidates = candidates.filter(({ record }) => record?.attribute_name === name
+        && ["true", "false"].includes(record.attribute_value)
+        && (record.outcome !== "matched" || record.attribute_value === value));
+    }
+  }
   // A runner that tags planned evidence with the oracle rule it served lets two records of the same
   // kind after the same step be told apart. Untagged outputs keep the kind-only selection.
   if (candidates.some((item) => typeof item.oracle_rule_id === "string")) {

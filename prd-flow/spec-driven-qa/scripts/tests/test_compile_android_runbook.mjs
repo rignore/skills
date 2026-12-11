@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
 import { compileAndroidRunbook } from "../compile-android-runbook.mjs";
-import { ContractError, sha256Json } from "../web-provider-lib.mjs";
+import { ContractError, sha256Bytes, sha256Json } from "../web-provider-lib.mjs";
 
 export function androidScenario(overrides = {}) {
   return {
@@ -92,6 +92,152 @@ test("falls back to resource id when accessibility id is unavailable", () => {
   assert.equal(runbook.steps[1].provider_args.locator.by, "id");
 });
 
+test("omitting launch_activity preserves the legacy Android runbook bytes", (t) => {
+  const sample = path.resolve(import.meta.dirname, "../../examples/p5/android");
+  const directory = mkdtempSync(path.join(os.tmpdir(), "android-launch-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const output = path.join(directory, "runbook.json");
+  const result = spawnSync(process.execPath, [
+    path.resolve(import.meta.dirname, "../compile-android-runbook.mjs"),
+    "--scenario", path.join(sample, "scenario.json"),
+    "--config", path.join(sample, "android-config.json"),
+    "--preflight", "--output", output,
+  ], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  // Digest of the complete CLI output file from before launch_activity was added.
+  assert.equal(sha256Bytes(readFileSync(output)), "sha256:ffc1b9da4e3b778cd33440489bc947a8d5ce7ce351105fd52c88f506567240a3");
+});
+
+test("Android interaction runbook bytes stay identical without new wait states or partial locators", (t) => {
+  const sample = path.resolve(import.meta.dirname, "../../examples/p5/android-interaction");
+  const directory = mkdtempSync(path.join(os.tmpdir(), "android-runbook-bytes-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const config = JSON.parse(readFileSync(path.join(sample, "android-config.json"), "utf8"));
+  const configPath = path.join(directory, "config.json");
+  const output = path.join(directory, "runbook.json");
+  // SHA-256 of the complete pre-extension file, both with and without the optional launch activity.
+  for (const [activity, digest] of [
+    [undefined, "sha256:5f7278298c661df2e57320caa0568b501fb7262a9b4040c2cc48dd732feb5e8b"],
+    [".MainActivity", "sha256:b0e79dbe4a2624016bb29a7a8f144807f43fdf2c1a03c28f6d451712b823f337"],
+  ]) {
+    writeFileSync(configPath, JSON.stringify({ ...config, launch_activity: activity }));
+    const result = spawnSync(process.execPath, [
+      path.resolve(import.meta.dirname, "../compile-android-runbook.mjs"),
+      "--scenario", path.join(sample, "scenario.json"), "--config", configPath, "--preflight", "--output", output,
+    ], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(sha256Bytes(readFileSync(output)), digest);
+  }
+});
+
+test("freezes all six wait states and the selected locator in the approved plan hash", () => {
+  const scenario = androidScenario();
+  const config = androidConfig();
+  const hashes = new Set();
+  for (const state of ["present", "absent", "enabled", "disabled", "checked", "unchecked"]) {
+    scenario.steps[1].arguments.state = state;
+    const plan = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+    assert.deepEqual(plan.steps[1].provider_args, { locator: { by: "accessibility_id", value: "qa-ready" }, state, hold_ms: 0 });
+    hashes.add(plan.integrity.plan_sha256);
+  }
+  assert.equal(hashes.size, 6);
+  for (const invalid of ["visible", false]) {
+    scenario.steps[1].arguments.state = invalid;
+    assert.throws(() => compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true }), { code: "E_WAIT_STATE_UNSUPPORTED" });
+  }
+  delete scenario.steps[1].arguments.state;
+  const defaultPlan = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+  assert.equal(defaultPlan.steps[1].provider_args.state, "present");
+  scenario.steps[1].arguments.state = null;
+  const legacyPlan = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+  assert.deepEqual(legacyPlan.steps[1].provider_args, defaultPlan.steps[1].provider_args);
+});
+
+test("freezes the partial locator kind, literal Korean value and presence state in the plan", () => {
+  const scenario = androidScenario();
+  const config = androidConfig();
+  const hashes = new Set();
+  for (const by of ["text_contains", "description_contains"]) {
+    for (const value of ["홍길순", "신용관리"]) {
+      const locator = { by, value };
+      config.locators.ready_control = [locator];
+      for (const state of ["present", "absent"]) {
+        scenario.steps[1].arguments.state = state;
+        const plan = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+        assert.deepEqual(plan.steps[1].provider_args, { locator, state, hold_ms: 0 });
+        hashes.add(plan.integrity.plan_sha256);
+      }
+    }
+  }
+  assert.equal(hashes.size, 8);
+});
+
+test("rejects text_contains and description_contains for tap and fill", () => {
+  for (const action of ["tap", "fill"]) {
+    for (const by of ["text_contains", "description_contains"]) {
+      const scenario = tapScenario();
+      const config = androidConfig({ fixture_values: { synthetic_name: "홍길순" } });
+      config.locators.name_fragment = [{ by, value: "홍길" }];
+      scenario.steps.find((step) => step.action === action).arguments.control_ref = "name_fragment";
+      assert.throws(() => compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true }), { code: "E_LOCATOR_ACTION_UNSUPPORTED" });
+    }
+  }
+});
+
+test("rejects enabled, disabled, checked and unchecked for partial locators", () => {
+  const scenario = androidScenario();
+  const config = androidConfig();
+  for (const by of ["text_contains", "description_contains"]) {
+    config.locators.ready_control = [{ by, value: "다음" }];
+    for (const state of ["enabled", "disabled", "checked", "unchecked"]) {
+      scenario.steps[1].arguments.state = state;
+      assert.throws(() => compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true }), { code: "E_WAIT_STATE_UNSUPPORTED" });
+    }
+  }
+});
+
+test("rejects mixed and duplicate candidates for any partial locator key", () => {
+  const scenario = androidScenario();
+  const config = androidConfig();
+  for (const by of ["text_contains", "description_contains"]) {
+    for (const other of ["id", "accessibility_id", "text", "xpath", "class_name", "text_contains", "description_contains"]) {
+      // Even an unreferenced key in the shared config must be unambiguous.
+      config.locators.another_control = [{ by: other, value: "candidate" }, { by, value: "문구" }];
+      assert.throws(() => compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true }), { code: "E_LOCATOR_AMBIGUOUS" });
+    }
+  }
+});
+
+test("freezes the launch activity in the step and rejects approval for a different activity", () => {
+  const scenario = androidScenario();
+  const hashes = new Set();
+  for (const activity of [".MainActivity", "org.example.MainActivity", "._Debug.Inner$2", `.${"A".repeat(254)}`]) {
+    const config = androidConfig({ launch_activity: activity });
+    const preflight = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+    assert.deepEqual(preflight.steps[0].provider_args, { activity, hold_ms: 0 });
+    hashes.add(preflight.integrity.plan_sha256);
+    const approval = makeApproval(preflight);
+    const approved = compileAndroidRunbook({ scenario, config, approval });
+    assert.equal(approved.integrity.plan_sha256, preflight.integrity.plan_sha256);
+    assert.throws(
+      () => compileAndroidRunbook({ scenario, config: androidConfig({ launch_activity: ".OtherActivity" }), approval }),
+      (error) => error.code === "E_APPROVAL_SCOPE_MISMATCH",
+    );
+  }
+  assert.equal(hashes.size, 4);
+});
+
+test("rejects malformed launch_activity values in the project config", () => {
+  const scenario = androidScenario();
+  for (const activity of [null, 1, false, {}, "", "MainActivity", ".", "..Main", ".9Bad", ".a.$Bad", ".a..b", ".a.", "pkg/.Main", ".A-B", ".A B", ".화면", ".Main\n", `.${"A".repeat(255)}`]) {
+    assert.throws(
+      () => compileAndroidRunbook({ scenario, config: androidConfig({ launch_activity: activity }), allowUnapprovedPreflight: true }),
+      (error) => error.code === "E_ANDROID_CONFIG_FIELD" && error.path === "$.launch_activity",
+      JSON.stringify(activity),
+    );
+  }
+});
+
 test("requires provider-plan approval after frozen runbook preflight", () => {
   assert.throws(
     () => compileAndroidRunbook({ scenario: androidScenario(), config: androidConfig() }),
@@ -134,9 +280,10 @@ function tapScenario(tapMutation = "potential") {
       { id: "scroll", action: "swipe", description: "Scroll", mutation: "none", arguments: { direction: "down" } },
       { id: "settle", action: "pause", description: "Settle", mutation: "none", arguments: { milliseconds: 200 } },
       { id: "go-back", action: "back", description: "Back", mutation: "potential" },
+      { id: "open-shade", action: "open_notifications", description: "Open the notification shade", mutation: "potential" },
       base.steps[1],
     ],
-    mutation_policy: { mode: "require_approval", approval_scope: tapMutation === "none" ? ["launch-app", "fill-name", "press-enter", "go-back"] : ["launch-app", "tap-ready", "fill-name", "press-enter", "go-back"], retry_policy: "never" },
+    mutation_policy: { mode: "require_approval", approval_scope: tapMutation === "none" ? ["launch-app", "fill-name", "press-enter", "go-back", "open-shade"] : ["launch-app", "tap-ready", "fill-name", "press-enter", "go-back", "open-shade"], retry_policy: "never" },
   });
 }
 
@@ -150,7 +297,8 @@ test("compiles interaction actions with literal provider args and no retries on 
   assert.deepEqual(byId.scroll.provider_args, { direction: "down", percent: 0.7, hold_ms: 0 });
   assert.deepEqual(byId.settle.provider_args, { milliseconds: 200, hold_ms: 0 });
   assert.deepEqual(byId["go-back"].provider_args, { hold_ms: 0 });
-  for (const id of ["tap-ready", "fill-name", "press-enter", "go-back"]) {
+  assert.deepEqual(byId["open-shade"].provider_args, { hold_ms: 0 });
+  for (const id of ["tap-ready", "fill-name", "press-enter", "go-back", "open-shade"]) {
     assert.equal(byId[id].retry_policy, "never");
     assert.equal(byId[id].max_attempts, 1);
   }
@@ -223,18 +371,22 @@ test("interaction runbook passes Python runbook-v1 validation", () => {
 
 test("approved compiled runbook passes Python runbook-v1 validation", () => {
   const scenario = androidScenario();
-  const preflight = compileAndroidRunbook({ scenario, config: androidConfig(), allowUnapprovedPreflight: true });
-  const runbook = compileAndroidRunbook({ scenario, config: androidConfig(), approval: makeApproval(preflight) });
   const bundle = {
     schema_version: "spec-bundle-v1", bundle_id: "sample-bundle", spec_version: "spec-2026-08-01",
     sources: [{ id: "ticket-spec", kind: "acceptance_criteria", title: "Save behavior", version: "1", content_hash: "sha256:4e8d7f41a2abf3d2484f39c4e9c8c650bb4f4758609cd21ee44addf2099ee179", anchors: [{ id: "save-status-ac", kind: "acceptance_criterion", title: "Saved state", statement: "A successful save exposes the saved state.", status: "approved" }] }],
   };
   const directory = mkdtempSync(path.join(os.tmpdir(), "android-runbook-"));
   const paths = { bundle: path.join(directory, "bundle.json"), scenario: path.join(directory, "scenario.json"), runbook: path.join(directory, "runbook.json") };
-  writeFileSync(paths.bundle, JSON.stringify(bundle)); writeFileSync(paths.scenario, JSON.stringify(scenario)); writeFileSync(paths.runbook, JSON.stringify(runbook));
+  writeFileSync(paths.bundle, JSON.stringify(bundle));
+  writeFileSync(paths.scenario, JSON.stringify(scenario));
   const validator = path.resolve(import.meta.dirname, "../validate-contracts.py");
-  const result = spawnSync("python3", [validator, "--bundle", paths.bundle, "--scenario", paths.scenario, paths.runbook], { encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr || result.stdout);
+  for (const config of [androidConfig(), androidConfig({ launch_activity: ".ui.Main$Nested" })]) {
+    const preflight = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+    const runbook = compileAndroidRunbook({ scenario, config, approval: makeApproval(preflight) });
+    writeFileSync(paths.runbook, JSON.stringify(runbook));
+    const result = spawnSync("python3", [validator, "--bundle", paths.bundle, "--scenario", paths.scenario, paths.runbook], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  }
 });
 
 test("preflight compiled runbook passes Python runbook-v1 validation without approval", () => {

@@ -17,13 +17,17 @@ import {
   writeJson,
 } from "./web-provider-lib.mjs";
 
-const LOCATOR_PRIORITY = ["accessibility_id", "id", "text"];
-// launch, tap, fill, press_key, back can change app or backend state; scenario-schema forbids labeling them "none".
-const MUTATING_ACTIONS = new Set(["launch", "tap", "fill", "press_key", "back"]);
+const PARTIAL_LOCATORS = new Set(["text_contains", "description_contains"]);
+const LOCATOR_PRIORITY = ["accessibility_id", "id", "text", ...PARTIAL_LOCATORS];
+const PRESENCE_STATES = new Set(["present", "absent"]);
+const WAIT_STATES = new Set([...PRESENCE_STATES, "enabled", "disabled", "checked", "unchecked"]);
+// launch, tap, fill, press_key, back, open_notifications can change app or device UI state; scenario-schema forbids labeling them "none".
+const MUTATING_ACTIONS = new Set(["launch", "tap", "fill", "press_key", "back", "open_notifications"]);
 const READ_ONLY_CAPABLE_ACTIONS = new Set(["wait_for", "swipe", "pause"]);
 const SUPPORTED_ACTIONS = new Set([...MUTATING_ACTIONS, ...READ_ONLY_CAPABLE_ACTIONS]);
 const NATIVE_KEYS = new Set(["BACK", "ENTER", "HOME", "TAB"]);
 const SWIPE_DIRECTIONS = new Set(["up", "down", "left", "right"]);
+const ANDROID_ACTIVITY = /^(?:[A-Za-z_][A-Za-z0-9_$]*)?(?:\.[A-Za-z_][A-Za-z0-9_$]*)+$/;
 const HASH = /^sha256:[0-9a-f]{64}$/;
 
 function validateScenario(scenario) {
@@ -79,7 +83,18 @@ function validateConfig(config) {
   for (const field of ["runbook_id", "provider_contract_version", "implementation_version", "defaults_version"]) {
     requireNonEmptyString(config[field], "E_ANDROID_CONFIG_FIELD", `$.${field}`, `${field} is required`);
   }
+  if (Object.hasOwn(config, "launch_activity")) {
+    const activity = config.launch_activity;
+    if (typeof activity !== "string" || activity.length > 255 || !ANDROID_ACTIVITY.test(activity)) {
+      throw new ContractError("E_ANDROID_CONFIG_FIELD", "launch_activity must be a relative or fully qualified Java class name of at most 255 characters", "$.launch_activity");
+    }
+  }
   requireInteger(config.hold_ms ?? 800, 0, 30_000, "E_HOLD_INVALID", "$.hold_ms", "hold_ms must be 0..30000");
+  for (const [ref, candidates] of Object.entries(config.locators ?? {})) {
+    if (Array.isArray(candidates) && candidates.length > 1 && candidates.some((candidate) => PARTIAL_LOCATORS.has(candidate?.by))) {
+      throw new ContractError("E_LOCATOR_AMBIGUOUS", "a partial-text locator must be the only candidate for its key", `$.locators.${ref}`);
+    }
+  }
 }
 
 function resolveLocator(config, reference, contractPath) {
@@ -96,7 +111,7 @@ function resolveLocator(config, reference, contractPath) {
       return cloneJson(locator);
     }
   }
-  throw new ContractError("E_LOCATOR_TYPE_UNSUPPORTED", "Android locator must use accessibility_id, id, or text", contractPath);
+  throw new ContractError("E_LOCATOR_TYPE_UNSUPPORTED", `Android locator must use one of: ${LOCATOR_PRIORITY.join(", ")}`, contractPath);
 }
 
 function stepTimeout(config, action) {
@@ -116,15 +131,31 @@ function readOnlyRetry(config) {
 function providerArgs(step, index, config) {
   const args = step.arguments ?? {};
   const hold = { hold_ms: config.hold_ms ?? 800 };
-  const locator = () => resolveLocator(config, args.control_ref, `$.steps[${index}].arguments.control_ref`);
+  const locator = () => {
+    const controlPath = `$.steps[${index}].arguments.control_ref`;
+    const target = resolveLocator(config, args.control_ref, controlPath);
+    if (PARTIAL_LOCATORS.has(target.by) && step.action !== "wait_for") {
+      throw new ContractError("E_LOCATOR_ACTION_UNSUPPORTED", `${target.by} is only supported for wait_for`, controlPath);
+    }
+    return target;
+  };
   switch (step.action) {
     case "launch":
+      return config.launch_activity === undefined ? hold : { activity: config.launch_activity, ...hold };
     case "back":
+      return hold;
+    // Opens the system notification shade through the provider; launcher swipes are unreliable on Pixel homes.
+    case "open_notifications":
       return hold;
     case "wait_for": {
       const state = args.state ?? "present";
-      if (!["present", "absent"].includes(state)) throw new ContractError("E_WAIT_STATE_UNSUPPORTED", "Android wait_for state must be present or absent", `$.steps[${index}].arguments.state`);
-      return { locator: locator(), state, ...hold };
+      const statePath = `$.steps[${index}].arguments.state`;
+      if (!WAIT_STATES.has(state)) throw new ContractError("E_WAIT_STATE_UNSUPPORTED", `Android wait_for state must be one of: ${[...WAIT_STATES].join(", ")}`, statePath);
+      const target = locator();
+      if (PARTIAL_LOCATORS.has(target.by) && !PRESENCE_STATES.has(state)) {
+        throw new ContractError("E_WAIT_STATE_UNSUPPORTED", `${target.by} only supports present or absent`, statePath);
+      }
+      return { locator: target, state, ...hold };
     }
     case "tap":
       return { locator: locator(), ...hold };
