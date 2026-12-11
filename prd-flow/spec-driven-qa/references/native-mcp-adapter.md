@@ -44,6 +44,8 @@ iOS `.app.zip`을 등록할 수 있다는 외부 MCP 기능은 iOS 실행 지원
 
 ## 2. Adapter 입력과 local binding
 
+프로젝트 설정 파일 `native-android-config.json`에 선택 항목 `launch_activity`를 두면 앱 시작 화면을 지정할 수 있다. 값은 최대 255자의 Java 클래스 이름이다. `.MainActivity`처럼 점으로 시작하는 상대 이름이나 `org.example.MainActivity`처럼 패키지를 포함한 이름을 쓴다. 점으로 나눈 각 마디는 `[A-Za-z_][A-Za-z0-9_$]*` 형식이어야 한다. 시작 화면은 같은 앱을 검증하는 팀이 공유하므로 기기별 연결 파일에는 넣지 않는다.
+
 Adapter는 아래 두 입력을 받는다.
 
 1. 검증과 승인이 끝난 `runbook-v1`
@@ -315,14 +317,15 @@ Device는 `runtime=emulator`여야 한다. `udid`를 지정한다면 `emulator-`
 
 QA adapter는 아래 여덟 action만 지원한다. `provider_args`는 compile이 끝난 literal object다. `_ref`, environment substitution, locator candidate 배열을 포함하면 안 된다.
 
-| Runbook `action` | Required `provider_args` | Native Scenario `action` |
+| Runbook `action` | `provider_args` | Native Scenario `action` |
 | --- | --- | --- |
-| `launch` | `{hold_ms: integer}` | `{type:"launch"}` |
-| `wait_for` | `{locator:{by,value,nth?},state:enum["present","absent"],hold_ms:integer}` | `{type:"wait_for",target:<locator>,state:<state>}` |
+| `launch` | `{hold_ms:integer,activity?:string}` | `{type:"launch"}` 또는 `{type:"launch",activity:<activity>}` |
+| `wait_for` | `{locator:{by,value,nth?},state,hold_ms:integer}`. `state`는 `present`, `absent`, `enabled`, `disabled`, `checked`, `unchecked` 중 하나다. | `{type:"wait_for",target:<locator>,state:<state>}` |
 | `tap` | `{locator:{by,value,nth?},hold_ms:integer}` | `{type:"tap",target:<locator>}` |
 | `fill` | `{locator:{by,value,nth?},value:string,hold_ms:integer}` | `{type:"fill",target:<locator>,value:<value>}` |
 | `press_key` | `{key:enum["BACK","ENTER","HOME","TAB"],hold_ms:integer}` | `{type:"press_key",key:<key>}` |
 | `back` | `{hold_ms:integer}` | `{type:"back"}` |
+| `open_notifications` | `{hold_ms:integer}` | `{type:"open_notifications"}`. 시스템 알림창을 연다. 홈 화면에서 아래로 미는 `swipe`는 Pixel 홈에서 알림창을 3번 중 1번꼴로만 열어 쓰지 않는다. |
 | `swipe` | `{direction:enum["up","down","left","right"],percent:number,hold_ms:integer}` | `{type:"swipe",direction:<direction>,percent:<percent>}` |
 | `pause` | `{milliseconds:integer,hold_ms:integer}` | `{type:"pause",milliseconds:<milliseconds>}` |
 
@@ -342,23 +345,19 @@ QA adapter는 아래 여덟 action만 지원한다. `provider_args`는 compile�
 
 첫 step은 정확히 한 번의 `launch`여야 한다. Adapter가 다른 위치에 launch를 삽입하거나 생략하면 안 된다. 좌표 기반 tap과 screenshot action은 공통 QA mapping에 포함하지 않는다.
 
-`wait_for present|absent`는 Android MVP의 기본 deterministic UI oracle이다. Step 성공만으로 backend 상태를 증명하지 않는다. 저장, 전송, 결제처럼 backend mutation이 있는 기능은 API, DB 또는 integration test evidence를 별도로 수집해야 한다.
+`launch_activity`가 있으면 컴파일러가 해당 값을 대본의 `provider_args.activity`에 그대로 넣는다. 실행기는 이 값을 외부 MCP의 `launch` 액션에 전달한다. 외부 MCP는 상대 이름을 실행 대상의 `package_id`로 완성한다. 설정을 생략하면 실행기는 기존처럼 `{"type":"launch"}`만 보내고 외부 MCP가 패키지를 활성화한다.
+
+`wait_for`는 요소가 있는지, 버튼이 활성인지, 체크박스를 선택했는지 확인한다. `enabled`와 `disabled`는 Appium의 `enabled` 속성을 각각 문자열 `"true"`, `"false"`와 비교한다. `checked`와 `unchecked`는 같은 방식으로 `checked` 속성을 비교한다. 속성을 읽으려면 로케이터와 일치하는 요소가 정확히 하나여야 한다. 실행기는 제한 시간 안에서 값을 다시 읽는다. 저장, 전송, 결제 같은 서버 측 결과를 판정하려면 API, DB 또는 통합 테스트 증거를 별도로 수집한다.
 
 ## 8. Locator 선택과 실행
 
-Locator 우선순위는 아래 순서로 고정한다.
+시나리오의 `arguments.control_ref`는 프로젝트 설정 `locators`의 키를 가리킨다. 정확히 일치하는 요소를 찾을 때 컴파일러는 `accessibility_id`, Android resource `id`, 화면 문구 `text` 순으로 첫 후보 하나를 선택한다. `class_name`과 `xpath`는 선택할 수 없다. 컴파일러는 선택한 `{by,value,nth?}`를 `provider_args.locator`에 고정한다. 실행기는 일치하는 요소가 없거나 여러 개여도 다른 후보로 넘어가지 않는다.
 
-1. `accessibility_id`
-2. `id`
-3. `text`
-4. `class_name`
-5. `xpath`
+부분 문구를 찾을 때는 한 키에 후보를 하나만 둔다. `text_contains`는 화면 문구에서, `description_contains`는 화면 읽기 도구용 설명(content-desc)에서 지정한 문자열을 찾는다. 예를 들어 화면 문구에서 합성 이름을 찾는 설정은 `"name-in-text": [{"by":"text_contains","value":"홍길순"}]`이다. 같은 이름을 설명에서도 찾으려면 별도 키에 `description_contains`를 둔다. 부분 문구 후보를 같은 키에 2개 이상 두거나 다른 종류와 섞으면 컴파일러가 거부한다.
 
-Runbook Compiler는 inspection inventory와 versioned project config를 대조하고 아래 우선순위에서 사용할 수 있는 첫 locator 하나를 선택한다. 선택한 literal `{by,value,nth?}`만 `provider_args.locator`에 저장한다. 후보 목록과 `value_ref`는 저장하지 않는다.
+부분 문구는 `wait_for`의 `present`와 `absent`에서만 쓴다. `tap`, `fill` 또는 속성을 확인하는 4가지 상태와 결합하면 컴파일러와 실행기가 거부한다. `present`는 일치하는 요소가 하나 이상 있으면 통과한다. `absent`는 현재 화면에 그려진 요소 중 일치하는 요소가 없으면 첫 조회에서 통과하고, 있으면 제한 시간 동안 사라지기를 기다린다. 화면이 길면 `swipe`로 내리며 구간마다 `absent`를 둔다.
 
-Adapter는 runbook에 고정된 locator 하나만 Native Scenario target으로 전달한다. 해당 locator가 0개 또는 여러 개로 해석되더라도 낮은 우선순위 locator, text, XPath 또는 좌표로 fallback하면 안 된다. `xpath`는 Compiler가 더 높은 우선순위 locator가 없음을 확인한 경우에만 선택할 수 있다.
-
-좌표 tap은 금지한다. Locator가 0개 또는 여러 개로 해석되어 runbook의 고정 `nth`로 해결할 수 없으면 해당 step을 `error`로 끝내고 `locator_result`를 남긴다.
+예를 들어 `홍길순`이 화면 문구에 없어야 한다면 해당 `wait_for`의 `state`를 `absent`로 둔다. 이 단계의 판정 규칙은 `locator_result`의 `/outcome`이 `"matched"`인지 비교한다. 판정 연산자 `absent`는 결과 JSON에 필드가 없는지 검사하므로 화면 문구의 부재를 확인할 때 쓰지 않는다.
 
 `inspect_native_app`은 resource ID, accessibility label, class와 locator 후보만 수집한다. UI text는 기본적으로 제외한다. 필요한 경우에도 민감 정보가 없다는 승인을 받은 범위만 수집한다.
 
@@ -408,7 +407,7 @@ Adapter는 아래 구조화된 evidence를 수집한다.
 | Evidence kind | 내용 |
 | --- | --- |
 | `structured_log` | step 시작·종료, status, error, elapsed time |
-| `locator_result` | locator type, match count, 선택된 element의 sanitization된 속성 |
+| `locator_result` | 고정한 로케이터(`locator`), 기대 상태(`expected_state`), 일치 여부(`outcome`). 속성 확인 단계에는 조회한 `attribute_name`과 마지막 `attribute_value`도 담는다. |
 | `ui_hierarchy` | oracle에 필요한 node만 남긴 sanitization된 hierarchy |
 | `android_logcat` | 실행 시간 범위의 crash, exception, 관련 application log |
 | `api_state`, `db_state` | 허용된 test interface가 반환한 backend 상태 |
@@ -416,7 +415,7 @@ Adapter는 아래 구조화된 evidence를 수집한다.
 
 각 evidence item은 `result-v1`의 ID, kind, 수집 시각, producer, SHA-256, `redactions`를 포함해야 한다. Payload는 `record`에, result-relative file은 `artifact_ref`에 두며 두 필드 중 정확히 하나만 사용한다.
 
-현재 외부 MCP에서 즉시 재사용할 수 있는 기본 증거는 Native Scenario의 step result와 `wait_for present|absent` 결과다. UI hierarchy snapshot이나 logcat이 필요한 oracle인데 외부 MCP가 이를 반환하지 않으면 adapter가 성공으로 간주하면 안 된다. 필요한 provider extension이 없으면 `missing_evidence`에 기록하고 Judge가 `insufficient_evidence`를 판정하게 한다.
+예를 들어 활성 버튼을 기다리다 시간이 끝났을 때 마지막으로 읽은 값이 `"false"`이면 `attribute_name`은 `"enabled"`, `attribute_value`는 `"false"`다. 값을 한 번도 읽지 못하면 실행기는 `attribute_value`에 `null`을 남긴다. UI hierarchy snapshot이나 logcat이 필요한 oracle인데 외부 MCP가 이를 반환하지 않으면 adapter가 성공으로 간주하면 안 된다. 필요한 provider extension이 없으면 `missing_evidence`에 기록하고 Judge가 `insufficient_evidence`를 판정하게 한다.
 
 Screenshot과 MP4는 선택형 diagnostic attachment다. 이 파일은 evidence registry에 넣지 않으며 Pass 판정에 쓰지 않는다.
 
@@ -701,13 +700,17 @@ Adapter는 위 frozen 값을 다시 해석하거나 보완하지 않고 아래 N
 
 ## 14. P3(Android MCP adapter) MVP 구현과 실행
 
-Compiler(adapter 1.2.0)는 7절 표의 8가지 action을 모두 컴파일한다. 규칙은 5가지다.
+어댑터 버전은 1.2.0을 유지한다. 기존 액션에 선택 항목이나 허용값을 추가해도 기존 입력의 대본과 MCP 요청이 같으면 버전을 유지한다. `launch_activity`, 확인할 `state`, 부분 문구 로케이터의 종류와 값은 대본의 실행 계획 해시(`plan_sha256`)에 반영된다. 이 값을 바꾸면 새 계획으로 승인을 받는다.
+
+시작 화면 지정, 속성 확인 또는 부분 문구 검색을 지원하는 외부 MCP로 교체하면 실행 소스와 Native Scenario 스키마의 해시가 바뀐다. 이때는 아래 연결 파일 생성 명령으로 해시를 다시 기록한 뒤 새 연결 파일과 계획으로 사전 점검 및 승인을 진행한다.
+
+컴파일러는 7절 표의 8가지 액션을 다음 5가지 규칙에 따라 처리한다.
 
 - 첫 step은 정확히 한 번의 `launch`이고, 시나리오에 `wait_for`가 하나 이상 있어야 한다. 마지막 조작의 결과를 `wait_for`로 관찰하지 않으면 그 조작이 성공했다는 증거가 없기 때문이다.
 - `launch`, `tap`, `fill`, `press_key`, `back`은 `mutation`이 `potential` 또는 `confirmed`여야 한다. `none`이면 `E_MUTATION_CLASSIFICATION_REQUIRED`로 거부한다. 이 step은 `retry_policy: never`, `max_attempts: 1`로 고정한다.
 - `swipe`와 `pause`는 읽기 전용(`none`)으로 둘 수 있고, 그때는 config의 `read_only_retry_policy`를 따른다. 외부 MCP가 모든 step에 `max_attempts: 1`을 요구하므로 `read_only_max_attempts`는 1로 둔다.
 - `fill.value`는 시나리오에 적지 않는다. 시나리오는 `arguments.fixture_value_ref`만 갖고, compiler가 versioned project config의 `fixture_values`에서 문자열을 꺼내 고정한다. 비민감 합성 값만 넣는다.
-- Locator는 `accessibility_id`, Android resource `id`, `text` 순으로 첫 후보 하나를 고른다. `class_name`과 `xpath`는 화면 구조가 바뀌면 다른 요소를 가리키기 쉬워 compiler가 거부한다.
+- 정확히 일치하는 요소는 8절의 우선순위로 고른다. 부분 문구를 확인할 때는 해당 키의 유일한 후보를 사용한다.
 
 `locator_result` 증거는 지금도 `wait_for` 뒤에서만 수집한다. `tap`이나 `fill`의 step 성공은 그 조작이 실행됐다는 기록일 뿐, 화면이 기대한 상태가 됐다는 증거가 아니다.
 

@@ -2,6 +2,45 @@
 
 prd-flow 스킬 자동 배포 변경 이력 (기계 생성). 최신이 위.
 
+## 2026-12-11 12:31:29  ·  → rignore
+
+**agent-blueprint**
+- 추가 `SKILL.md`
+- 추가 `references/handoff.md`
+- 추가 `references/triage.md`
+- 추가 `templates/ard.md`
+- 추가 `templates/platform-profile.md`
+- 추가 `templates/spike-plan.md`
+- 추가 `templates/transition-plan.md`
+- 추가 `templates/triage.md`
+
+**data-scientist**
+- 수정 `SKILL.md`
+
+**design-system-builder**
+- 수정 `SKILL.md`
+
+**spec-driven-qa**
+- 수정 `SKILL.md`
+- 수정 `references/native-mcp-adapter.md`
+- 수정 `references/scenario-schema.md`
+- 수정 `scripts/compile-android-runbook.mjs`
+- 수정 `scripts/judge-results.mjs`
+- 수정 `scripts/run-android-mcp.mjs`
+- 수정 `scripts/tests/test_compile_android_runbook.mjs`
+- 수정 `scripts/tests/test_demo_video_mcp_contract.mjs`
+- 수정 `scripts/tests/test_run_android_mcp.mjs`
+- 수정 `scripts/tests/test_validate_contracts.py`
+- 수정 `scripts/validate-contracts.py`
+
+**ticket-qa**
+- 수정 `SKILL.md`
+- 추가 `references/manual-qa-scenarios.md`
+
+변경 요약: 23 files changed, 1765 insertions(+), 83 deletions(-)
+
+---
+
 ## 2026-10-22 11:34:33  ·  → rignore
 
 **prd-to-tickets**

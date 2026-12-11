@@ -1155,6 +1155,44 @@ class ContractValidatorTests(unittest.TestCase):
     def test_valid_android_mutation_runbook_passes(self) -> None:
         self.assertValid(android_runbook())
 
+    def test_android_wait_states_and_partial_presence_locators_are_valid(self) -> None:
+        for state in ("present", "absent", "enabled", "disabled", "checked", "unchecked"):
+            scenario = android_scenario()
+            scenario["steps"][1]["arguments"] = {"control_ref": "status", "state": state}
+            self.assertValid(scenario)
+            kinds = ["id", "text_contains", "description_contains"] if state in ("present", "absent") else ["id"]
+            for kind in kinds:
+                with self.subTest(state=state, kind=kind):
+                    runbook = android_runbook()
+                    step = runbook["steps"][1]
+                    step["arguments"] = scenario["steps"][1]["arguments"]
+                    step["provider_args"] = {"locator": {"by": kind, "value": "합성"}, "state": state}
+                    runbook["scenario_hash"] = validate_contracts._canonical_json_hash(scenario)
+                    rehash_runbook(runbook)
+                    self.assertValid(runbook, scenario_context=scenario)
+
+    def test_android_rejects_unknown_wait_state_and_partial_action_or_state(self) -> None:
+        scenario = android_scenario()
+        scenario["steps"][1]["arguments"] = {"control_ref": "status", "state": None}
+        self.assertValid(scenario)
+        runbook = android_runbook()
+        runbook["steps"][1]["provider_args"]["state"] = None
+        rehash_runbook(runbook)
+        self.assertHasCode(runbook, "E_WAIT_STATE_UNSUPPORTED")
+        for state in ("visible", False, []):
+            scenario = android_scenario()
+            scenario["steps"][1]["arguments"] = {"state": state}
+            self.assertHasCode(scenario, "E_WAIT_STATE_UNSUPPORTED")
+        for kind in ("text_contains", "description_contains"):
+            for action in ("tap", "fill", "wait_for"):
+                with self.subTest(kind=kind, action=action):
+                    runbook = android_runbook()
+                    step = runbook["steps"][1]
+                    step["action"] = action
+                    step["provider_args"] = {"locator": {"by": kind, "value": "합성"}, "state": "enabled"}
+                    rehash_runbook(runbook)
+                    self.assertHasCode(runbook, "E_WAIT_STATE_UNSUPPORTED" if action == "wait_for" else "E_LOCATOR_ACTION_UNSUPPORTED")
+
     def test_valid_android_preflight_runbook_passes_without_approval(self) -> None:
         document = android_runbook()
         document["runbook_state"] = "preflight"
@@ -1517,6 +1555,28 @@ class ContractValidatorTests(unittest.TestCase):
                 self.assertHasCode(
                     document, "E_RUNBOOK_UNRESOLVED_PROVIDER_INPUT"
                 )
+
+    def test_android_launch_activity_accepts_only_literal_class_names(self) -> None:
+        document = android_runbook()
+        args = document["steps"][0]["provider_args"]
+        args["activity"] = ".ui.Main$Nested"
+        rehash_runbook(document)
+        self.assertValid(document)
+        for activity in (None, "Main", ".ui.${SCREEN}", ".ui.Main\n", "." + "A" * 255):
+            with self.subTest(activity=activity):
+                args["activity"] = activity
+                self.assertHasCode(document, "E_PROVIDER_ARGS_INVALID")
+
+    def test_dollar_literal_exception_is_limited_to_the_android_launch_activity(self) -> None:
+        for document, step, extra_args in (
+            (android_runbook(), 0, {"other": ".ui.Main$Nested"}),
+            (android_runbook(), 0, {"nested": {"activity": ".ui.Main$Nested"}}),
+            (android_runbook(), 1, {"activity": ".ui.Main$Nested"}),
+            (web_runbook(), 0, {"activity": ".ui.Main$Nested"}),
+        ):
+            with self.subTest(provider=document["runner_provider"], step=step, args=extra_args):
+                document["steps"][step]["provider_args"].update(extra_args)
+                self.assertHasCode(document, "E_RUNBOOK_UNRESOLVED_PROVIDER_INPUT")
 
     def test_runbook_timeout_retry_and_defaults_are_bounded(self) -> None:
         document = web_runbook()
