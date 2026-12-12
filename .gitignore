@@ -2,3 +2,10 @@
 *.local.md
 
 .DS_Store
+*.bak*
+__pycache__/
+*.pyc
+.env
+.env.*
+node_modules/
+korean-professional-editor/references/editing-decision-log.md

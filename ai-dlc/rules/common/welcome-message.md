@@ -4,7 +4,7 @@
 
 ---
 
-# 👋 Welcome to AI-DLC (AI-Driven Development Life Cycle)! 👋
+# 👋 Welcome to the AI-Driven Development Life Cycle (AI-DLC)! 👋
 
 I'll guide you through an adaptive software development workflow that intelligently tailors itself to your specific needs.
 
@@ -16,9 +16,19 @@ AI-DLC is a structured yet flexible software development process that adapts to 
 - **Plans the optimal approach** based on complexity and risk
 - **Skips unnecessary steps** for simple changes while providing comprehensive coverage for complex projects
 - **Documents everything** so you have a complete record of decisions and rationale
-- **Guides you through each phase** with clear checkpoints and approval gates
+- **Asks you only for structure and policy decisions** — planning gates in INCEPTION, then one autonomy contract; CONSTRUCTION runs without per-unit approvals and reports back at the wave merge gate (W3)
 
 ## The Three-Phase Lifecycle
+
+Terms used in the diagram are expanded before their first use:
+
+- **Planning and application design (INCEPTION)**: determines what to build, why, and in what sequence.
+- **Detailed design, implementation, and testing (CONSTRUCTION)**: designs and builds each approved unit.
+- **Deployment and monitoring placeholder (OPERATIONS)**: records a future operational phase that this workflow does not implement yet.
+- **Runs for every project (ALWAYS)**: the step is unconditional.
+- **Runs only when applicable (COND / CONDITIONAL)**: repository evidence, scope, or risk determines whether the step runs.
+- **Non-Functional Requirements (NFR)**: quality requirements such as performance, reliability, security, and maintainability.
+- **Future-only step (PLACEHOLDER)**: recorded but not implemented by the current workflow.
 
 ```
                          User Request
@@ -69,13 +79,13 @@ AI-DLC is a structured yet flexible software development process that adapts to 
 - **Purpose**: Determines WHAT to build and WHY
 - **Activities**: Understanding requirements, analyzing existing code (if any), planning the approach
 - **Output**: Clear requirements, execution plan, decisions on the number of units of work for parallel development
-- **Your Role**: Answer questions, review plans, approve direction
+- **Your Role**: Make explained choices in the session conversation, review plans, and approve direction; the AI records decisions in the project documents
 
 **CONSTRUCTION PHASE** - *Detailed Design, Implementation & Test*
 - **Purpose**: Determines HOW to build it
 - **Activities**: Detailed design (when needed), code generation, comprehensive testing
 - **Output**: Working code, tests, build instructions
-- **Your Role**: Review designs, approve implementation plans, validate results
+- **Your Role**: Approve the autonomy contract once (done conditions, test tiers, budget, escalation list) at the end of INCEPTION; answer batched structure/policy (A) questions; at each wave merge gate (W3) read `design-view.html` and leave at least one question. Technical-detail choices are made by the agent and recorded in `rulings.md`; failures and exhausted budgets arrive as `blocked-report.md`, not as approval requests
 
 **OPERATIONS PHASE** - *Deployment & Monitoring (Future)*
 - **Purpose**: How to DEPLOY and RUN it
@@ -94,7 +104,7 @@ AI-DLC is a structured yet flexible software development process that adapts to 
 ## What Happens Next:
 
 1. **I'll analyze your workspace** to understand if this is a new or existing project
-2. **I'll gather requirements** and ask clarifying questions if needed
+2. **I'll gather requirements** and present explained choices in chat when a decision is needed, then record your response in the project documents
 3. **I'll create an execution plan** showing which stages I propose to run and why
 4. **You'll review and approve** the plan (or request changes)
 5. **We'll execute the plan** with checkpoints at each major stage

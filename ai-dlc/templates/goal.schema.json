@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai-dlc/goal.schema.json",
+  "title": "AI-DLC unit goal file",
+  "description": "aidlc-docs/construction/{unit}/goal.json. Defines when a unit is done under the CONSTRUCTION autonomy contract (rules/construction/autonomous-unit-loop.md).",
+  "type": "object",
+  "required": ["unit", "acceptance", "doneWhen", "allowedPaths", "forbidden", "budget", "escalate"],
+  "additionalProperties": false,
+  "properties": {
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unit name, matching unit-of-work.md."
+    },
+    "wave": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional. Wave number from unit-of-work-waves.md."
+    },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Acceptance criterion IDs this unit must satisfy."
+    },
+    "doneWhen": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Machine checks. The unit is done only when every command exits with the expected code and the independent review has zero Critical findings.",
+      "items": {
+        "type": "object",
+        "required": ["cmd", "exit", "tier"],
+        "additionalProperties": false,
+        "properties": {
+          "cmd": { "type": "string", "minLength": 1, "description": "Shell command run from the workspace root." },
+          "exit": { "type": "integer", "description": "Expected exit code, normally 0." },
+          "tier": {
+            "type": "string",
+            "enum": ["targeted", "package", "full"],
+            "description": "Test tier from rules/construction/test-execution.md. 'full' only for shared/core module changes."
+          }
+        }
+      }
+    },
+    "allowedPaths": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Glob patterns the unit may modify. Fixed at unit start."
+    },
+    "forbidden": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Actions the unit must not take, e.g. deleting or skipping tests, A-class contract change."
+    },
+    "budget": {
+      "type": "object",
+      "required": ["fixRounds", "wallClockMin"],
+      "additionalProperties": false,
+      "properties": {
+        "fixRounds": { "type": "integer", "minimum": 1, "default": 5 },
+        "wallClockMin": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "escalate": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "A-class conditions that block the unit. Normally a reference to rules/common/decision-authority.md §2."
+    }
+  }
+}

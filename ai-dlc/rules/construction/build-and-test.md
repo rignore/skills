@@ -2,6 +2,8 @@
 
 **Purpose**: Build all units and execute comprehensive testing strategy
 
+> **Autonomous mode (default, 2026-10-17)**: Build and Test runs once per wave as the **full** regression tier of `construction/test-execution.md`, after every unit of the wave is `passed` or `blocked`. Its summary is presented at the W3 wave gate (`construction/autonomous-unit-loop.md` §7); there is no separate Build and Test gate, and Steps 8–10 below apply in supervised mode only. Unit completion was already decided by each unit's `doneWhen`; do not re-run unchanged package suites here.
+
 ## Prerequisites
 - Code Generation must be complete for all units
 - All code artifacts must be generated
@@ -12,7 +14,7 @@
 ## Step 1: Analyze Testing Requirements
 
 Analyze the project to determine appropriate testing strategy:
-- **Unit tests**: Already generated per unit during code generation (if the TDD extension is enabled, they were also already run and confirmed passing during Code Generation — re-run them here as a regression gate rather than authoring them now; see `extensions/testing/tdd/tdd.md` TDD-07)
+- **Unit tests**: Already generated per unit during code generation and already run at the package tier by each unit's `doneWhen` (autonomous mode) or during TDD. They are covered here only by the single full-regression run of the wave (`construction/test-execution.md`); see `extensions/testing/tdd/tdd.md` TDD-07
 - **Integration tests**: Test interactions between units/services
 - **Performance tests**: Load, stress, and scalability testing
 - **End-to-end tests**: Complete user workflows
@@ -97,7 +99,7 @@ If tests fail:
 1. Review test output in [location]
 2. Identify failing test cases
 3. Fix code issues
-4. Rerun tests until all pass
+4. Rerun only the failing tests (targeted tier) until they pass, then run the full suite once more because code changed. Do not rerun a suite whose covered code has not changed (`construction/test-execution.md` §2)
 ```
 
 ---
@@ -290,7 +292,7 @@ Create `aidlc-docs/construction/build-and-test/build-and-test-summary.md`:
 - **Ready for Operations**: [Yes/No]
 
 ## Next Steps
-[If all pass]: Ready to proceed to Operations phase for deployment planning
+[If all pass]: Technical checks passed; remain `AWAITING_APPROVAL` before any Operations work
 [If failures]: Address failing tests and rebuild
 ```
 
@@ -299,12 +301,12 @@ Create `aidlc-docs/construction/build-and-test/build-and-test-summary.md`:
 ## Step 8: Update State Tracking
 
 Update `aidlc-docs/aidlc-state.md`:
-- Mark Build and Test stage as complete
-- Update current status
+- Mark Build and Test `AWAITING_APPROVAL`; artifact and test-result existence is not approval
+- Set the next action to the Build and Test approval gate
 
 ---
 
-## Step 9: Present Results to User
+## Step 9: Present Results to User (supervised mode; autonomous mode presents them inside the W3 wave gate)
 
 Present completion message in this structure:
      1. **Completion Announcement** (mandatory): Always start with this:
@@ -320,10 +322,10 @@ Present completion message in this structure:
         - List generated instruction files
         - DO NOT include workflow instructions ("please review", "let me know", "proceed to next phase", "before we proceed")
         - Keep factual and content-focused
-     3. **Formatted Workflow Message** (mandatory): Always end with this exact format:
+     3. **Formatted Workflow Message** (mandatory): End with this structure, translating all user-facing labels and option fields to the conversation language:
 
 ```markdown
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
+> **📋 <u>**REVIEW REQUIRED:**</u>**
 > Please examine the build and test summary at: `aidlc-docs/construction/build-and-test/build-and-test-summary.md`
 
 
@@ -332,23 +334,27 @@ Present completion message in this structure:
 >
 > **You may:**
 >
-> 🔧 **Request Changes** - Ask for modifications to the build and test instructions based on your review
-> ✅ **Approve & Continue** - Approve build and test results and proceed to **Operations**
+> 🔧 **Request Changes** — Behavior: keep Build and Test open, address failures or coverage gaps, and rerun verification. Benefit: prevents an unverified release handoff. Cost/risk: delays Operations.
+> ✅ **Approve & Continue** — Behavior: accept the recorded build and test evidence, mark the stage complete after this reply, and proceed to **Operations**. Benefit: creates an explicit verified handoff. Cost/risk: any waived limitation becomes an Operations risk and must remain recorded.
+>
+> **Recommendation:** Approve only when required verification passes, no blocking finding remains, and every waiver is explicit; otherwise request changes.
 
 ---
 ```
 
 ---
 
-## Step 10: Log Interaction
+## Step 10: Log Interaction and Apply Approval (supervised mode)
 
-**MANDATORY**: Log the stage completion in `aidlc-docs/audit.md`:
+**MANDATORY**: Log the approval interaction in `aidlc-docs/audit.md`. If the user requests changes, keep the stage open and repeat verification and the gate. Only after explicit approval, mark Build and Test complete and set Operations as the next stage:
 
 ```markdown
 ## Build and Test Stage
 **Timestamp**: [ISO timestamp]
 **Build Status**: [Success/Failed]
 **Test Status**: [Pass/Fail]
+**User Response**: [complete raw response]
+**Approval Status**: [Approved/Changes Requested]
 **Files Generated**:
 - build-instructions.md
 - unit-test-instructions.md

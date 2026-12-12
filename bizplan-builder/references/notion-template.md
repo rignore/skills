@@ -1,6 +1,6 @@
 # Notion 페이지 템플릿 표준
 
-사업계획서 Notion 페이지의 표준 구조. context.json `notion_upload: true`일 때만 적용한다 — Phase 0에서 이 템플릿으로 뼈대 페이지를 생성하고, 내용은 **각 Phase 통과 시점에만** 반영한다. 산출물의 진실의 원천은 로컬 `bizplan/{slug}/` 파일이며(SKILL.md "산출물 관리"), 작성 중·검토 중 산출물과 로그 원문은 Notion에 쓰지 않는다.
+사업계획서 Notion 페이지의 표준 구조. Phase 0 에서 이 템플릿을 기반으로 뼈대 페이지를 생성한다.
 
 ## 페이지 제목 형식
 
@@ -9,9 +9,9 @@
 ```
 
 예시:
-- `SiteGuard AI 사업계획서 — AI 에이전트 / Series A`
-- `AquaWatch 정수장 사업계획서 — IIoT / Pre-seed`
-- `FactoryEye 사업계획서 — 하이브리드 / Seed`
+- `예시 서비스 사업계획서 — AI 에이전트 / Series A`
+- `K-water Yeongju Dam 사업계획서 — IIoT / Pre-seed`
+- `프로젝트 Project 사업계획서 — 하이브리드 / Seed`
 
 ## 페이지 프로퍼티
 

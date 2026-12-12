@@ -283,8 +283,9 @@ Update `aidlc-docs/aidlc-state.md`:
 
 ```markdown
 ## Reverse Engineering Status
-- [x] Reverse Engineering - Completed on [timestamp]
+- [ ] Reverse Engineering - AWAITING_APPROVAL as of [timestamp]
 - **Artifacts Location**: aidlc-docs/inception/reverse-engineering/
+- **Next Action**: Present the approval gate; artifact existence is not approval
 ```
 
 ## Step 12: Present Completion Message to User
@@ -294,18 +295,22 @@ Update `aidlc-docs/aidlc-state.md`:
 
 [AI-generated summary of key findings from analysis in the form of bullet points]
 
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
+> **📋 <u>**REVIEW REQUIRED:**</u>**
 > Please examine the reverse engineering artifacts at: `aidlc-docs/inception/reverse-engineering/`
 
 > **🚀 <u>**WHAT'S NEXT?**</u>**
 >
 > **You may:**
 >
-> 🔧 **Request Changes** - Ask for modifications to the reverse engineering analysis if required
-> ✅ **Approve & Continue** - Approve analysis and proceed to **Requirements Analysis**
+> 🔧 **Request Changes** — Behavior: keep Reverse Engineering open, revise the analysis, and rerun its checks. Benefit: corrects an inaccurate view of the existing system before requirements depend on it. Cost/risk: delays Requirements Analysis.
+> ✅ **Approve & Continue** — Behavior: freeze this analysis as the current-system baseline, mark the stage complete after this reply, and proceed to **Requirements Analysis**. Benefit: lets requirements use a stable evidence base. Cost/risk: later corrections may require downstream revalidation.
+>
+> **Recommendation:** Approve only when required checks pass, no blocker remains, and the analysis matches the repository; otherwise request changes and name the mismatch.
 ```
 
 ## Step 13: Wait for User Approval
 
 - **MANDATORY**: Do not proceed until user explicitly approves
 - **MANDATORY**: Log user's response in audit.md with complete raw input
+- **If changes are requested**: Keep the stage open, revise and revalidate, then return to Step 12
+- **Only after explicit approval**: Mark Reverse Engineering `[x]` with the approval timestamp, store the audit reference, and set Requirements Analysis as the next stage

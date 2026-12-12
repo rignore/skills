@@ -100,6 +100,10 @@ React 프로토타입 화면에 두 가지 기능을 주입한다.
 
 ---
 
+## 설명 작성 전 점검
+
+[정책 작성 기준](references/policy-authoring.md)과 [사양 충분성 점검표](references/spec-sufficiency-checklist.md)를 읽는다. 상태별 입력과 결과가 화면에서 재현되는지 확인한다. 구현할 때는 [구현 패턴](references/implementation-patterns.md)을 참고한다.
+
 ## Phase 2.5 — 정책 리서치 (트리거 조건 충족 시)
 
 Phase 2 분석 결과에서 아래 조건 중 하나 이상 해당하면 실행한다. 미해당 시 "정책 리서치 스킵" 1줄 출력 후 Phase 3으로 진행.
@@ -1747,7 +1751,7 @@ DescTooltip 추가 후 아래를 확인한다. 하나라도 실패하면 수정.
 
 ```bash
 # 클릭 핸들러가 있으나 DescTooltip num이 없는 인터랙션 컴포넌트 후보
-grep -rnE "onClick|onPress|to=|navigate\(" src/ | grep -v "num=" 
+grep -rnE "onClick|onPress|to=|navigate\(" src/ | grep -v "num="
 # .map( 반복 렌더 행 — 행 내부 바인딩 값이 data-desc/num으로 분해됐는지 수동 확인 대상
 grep -rnE "\.map\(" src/components src/screens 2>/dev/null
 ```

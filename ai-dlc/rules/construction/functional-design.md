@@ -1,5 +1,7 @@
 # Functional Design
 
+> **Autonomous mode (default, 2026-10-17)**: when the CONSTRUCTION autonomy contract is approved, this stage writes its content as a section of the unit's single `aidlc-docs/construction/{unit-name}/design.md`, records technical-detail choices in `rulings.md`, raises only A items (`common/decision-authority.md`), and presents **no** completion message or approval gate (`construction/autonomous-unit-loop.md`). Steps 7–9 below apply in supervised mode only.
+
 ## Purpose
 **Detailed business logic design per unit**
 
@@ -35,12 +37,13 @@ Design detailed business logic for the unit, technology-agnostic and focused pur
 ### Step 3: Generate Context-Appropriate Questions
 **DIRECTIVE**: Thoroughly analyze the unit definition and functional design artifacts to identify ALL areas where clarification would improve the functional design. Be proactive in asking questions to ensure comprehensive understanding.
 
-**CRITICAL**: Default to asking questions when there is ANY ambiguity or missing detail that could affect functional design quality. It's better to ask too many questions than to make incorrect assumptions.
+**CRITICAL**: Resolve every ambiguity that could affect functional design quality. Ask user-owned business rules; decide delegated, reversible implementation details from evidence under `common/question-format-guide.md`.
 
-- EMBED questions using [Answer]: tag format
+- Present unresolved functional-design choices in chat; do not embed blank answer fields in the plan
 - Focus on ANY ambiguities, missing information, or areas needing clarification
 - Generate questions wherever user input would improve functional design decisions
-- **When in doubt, ask the question** - overconfidence leads to poor designs
+- **When in doubt, classify decision ownership first** — ask user-owned rules; resolve delegated implementation details from evidence
+- Explain every internal term and each option's behavior, benefit, cost/risk, and recommendation before asking
 
 **Question categories to consider** (evaluate ALL categories):
 - **Business Logic Modeling** - Ask about core entities, workflows, data transformations, and business processes
@@ -54,14 +57,15 @@ Design detailed business logic for the unit, technology-agnostic and focused pur
 
 ### Step 4: Store Plan
 - Save as `aidlc-docs/construction/plans/{unit-name}-functional-design-plan.md`
-- Include all [Answer]: tags for user input
+- Include an agent-owned `Decision Records` section containing only decisions already made in chat; do not add blank answer fields
 
-### Step 5: Collect and Analyze Answers
-- Wait for user to complete all [Answer]: tags
+### Step 5: Receive, Validate, and Record Session Decisions
+- Present each unresolved choice in chat and wait for the user's response
+- Validate the response, then write it into the plan's `Decision Records` section and update `audit.md`
 - **MANDATORY**: Carefully review ALL responses for vague or ambiguous answers
-- **CRITICAL**: Add follow-up questions for ANY unclear responses - do not proceed with ambiguity
+- **CRITICAL**: Ask follow-up questions in chat for ANY unclear responses - do not proceed with ambiguity
 - Look for responses like "depends", "maybe", "not sure", "mix of", "somewhere between"
-- Create clarification questions file if ANY ambiguities are detected
+- Record the resolved clarification in the same agent-owned decision ledger
 - **Do not proceed until ALL ambiguities are resolved**
 
 ### Step 6: Generate Functional Design Artifacts
@@ -90,10 +94,10 @@ Design detailed business logic for the unit, technology-agnostic and focused pur
         - Mention domain model structure and relationships
         - DO NOT include workflow instructions ("please review", "let me know", "proceed to next phase", "before we proceed")
         - Keep factual and content-focused
-     3. **Formatted Workflow Message** (mandatory): Always end with this exact format:
+     3. **Formatted Workflow Message** (mandatory): End with this structure, translating all user-facing labels and option fields to the conversation language:
 
 ```markdown
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
+> **📋 <u>**REVIEW REQUIRED:**</u>**
 > Please examine the functional design artifacts at: `aidlc-docs/construction/[unit-name]/functional-design/`
 
 
@@ -102,13 +106,15 @@ Design detailed business logic for the unit, technology-agnostic and focused pur
 >
 > **You may:**
 >
-> 🔧 **Request Changes** - Ask for modifications to the functional design based on your review  
-> ✅ **Continue to Next Stage** - Approve functional design and proceed to **[next-stage-name]**
+> 🔧 **Request Changes** — Behavior: keep Functional Design open, revise business logic or domain rules, and rerun design checks. Benefit: fixes correctness gaps before code depends on them. Cost/risk: delays the next stage.
+> ✅ **Approve & Continue** — Behavior: freeze the functional design as the unit's implementation contract, mark the stage complete after this reply, and proceed to **[next-stage-name]**. Benefit: enables stable implementation. Cost/risk: later rule changes may require code and test rework.
+>
+> **Recommendation:** Approve only when required checks pass and the design implements the approved requirements without blockers; otherwise request changes.
 
 ---
 ```
 
-### Step 8: Wait for Explicit Approval
+### Step 8: Supervised-Mode Approval (skipped in autonomous mode)
 - Do not proceed until the user explicitly approves the functional design
 - Approval must be clear and unambiguous
 - If user requests changes, update the design and repeat the approval process

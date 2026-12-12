@@ -25,6 +25,7 @@ finding을 두둔하거나 보강하는 것이 아니다.
 2. 컨텍스트 팩 (persona·job·불변 원칙·관찰 조건)
 3. 화면 증거 (스크린샷·주행 로그)
 4. 판정 기준 (`evidence-protocol.md` §2·§3, `heuristics.md` 밀도 승격 기준)
+5. task requirement 관찰 매트릭스와 canonical `task-success-map.json`
 
 ## 4문항 기각 검사 (finding마다 전부 적용)
 
@@ -43,6 +44,10 @@ finding을 두둔하거나 보강하는 것이 아니다.
   없이는 확정 finding이 아니다(`heuristics.md`). 관찰은 유지하되 "검증 대기 후보"로 격하한다.
 - **정량 근거 검사**: 개선 투영치("26배에서 18배로")를 측정치처럼 보고했는지 확인한다.
   측정과 추정을 섞으면 지적한다.
+- **계약 대조**: finding의 task·requirement ID가 canonical contract에 존재하는지, stage와
+  success criterion을 임의로 바꾸지 않았는지 확인한다.
+- **상태 과장 검사**: 조건에 도달하지 않았거나 구현되지 않은 requirement를 PASS/FAIL로
+  단정했으면 `NOT_REACHED` 또는 `NOT_TESTABLE`로 되돌린다.
 
 ## 출력
 

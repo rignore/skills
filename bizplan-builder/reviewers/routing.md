@@ -7,9 +7,9 @@
 | Phase | 1차 페르소나 | 2차 페르소나 | 선택적 호출 |
 |---|---|---|---|
 | **Phase 1** (시장·문제 정의) | GTM Strategy Lead | CEO / Founder | - |
-| **Phase 2** (기술·규제) | Staff Engineer / CTO | Legal & Compliance | (AI 포함 시) Staff Engineer 가 AI 환각·MLOps 별도 리뷰 |
-| **Phase 3** (비즈니스 모델·단위 경제성) | CFO | B2B Enterprise Sales | (ACV $100K↑ 시) B2B Sales 가 엔터프라이즈 세일즈 사이클 별도 리뷰 |
-| **Phase 4** (해자·통합) | Top-tier VC | CEO (종합 검토) | (필요 시) 모든 페르소나 종합 리뷰 라운드 |
+| **Phase 2** (기술·규제) | Staff Engineer / CTO | Legal & Compliance | (AI 해자 시) ML / Applied AI Research Lead, (산업 안전·OT 자율 제어 시) OT / Industrial Safety SME, (HW 탑재 시) Hardware / Supply Chain Ops |
+| **Phase 3** (비즈니스 모델·단위 경제성) | CFO | B2B Enterprise Sales | (ACV $100K↑ 시) B2B Sales 엔터프라이즈 사이클 별도 리뷰, (HaaS 모델 시) Hardware / Supply Chain Ops 필수 |
+| **Phase 4** (해자·통합) | Top-tier VC | CEO (종합 검토) | (AI 해자 시) ML Research Lead, (산업 안전 해자 시) OT Safety SME, (필요 시) 10개 페르소나 종합 리뷰 라운드 |
 
 ## 호출 순서
 
@@ -66,7 +66,7 @@ Phase 4 완료 직전, 사용자가 요청하면 모든 페르소나가 사업�
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-종합 검토 라운드 — 7개 페르소나
+종합 검토 라운드 — 최대 10개 페르소나 (기본 7 + 보강 3)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 [페르소나 1] CEO / Founder
@@ -77,7 +77,7 @@ Phase 4 완료 직전, 사용자가 요청하면 모든 페르소나가 사업�
 - 종합 평가: ...
 - 핵심 코멘트: ...
 
-... (7개 페르소나 모두)
+... (호출된 페르소나 모두 — 기본 7 + 적용되는 보강 페르소나)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 종합 의견 (다수결)
@@ -96,5 +96,21 @@ Phase 4 완료 직전, 사용자가 요청하면 모든 페르소나가 사업�
 - **재무 관련 추가 검토**: CFO 페르소나 추가 호출
 - **법무 관련 추가 검토**: Legal & Compliance 페르소나 추가 호출
 - **기술 관련 추가 검토**: Staff Engineer 페르소나 추가 호출
+- **AI 모델·데이터 전략·AI Safety 추가 검토**: ML / Applied AI Research Lead 추가 호출
+- **공정 안전·기능 안전·OT 사이버 보안 추가 검토**: OT / Industrial Safety SME 추가 호출
+- **HW BOM·ODM·HaaS 캐시플로우 추가 검토**: Hardware / Supply Chain Ops 추가 호출
 
 사용자가 명시적으로 "[페르소나명] 관점에서 리뷰" 라고 요청하면 해당 Phase 외에서도 호출 가능하다.
+
+## 보강 페르소나 트리거 조건
+
+다음 조건에 해당하는 사업계획서는 기본 7개 페르소나로 부족하므로, 아래 보강 페르소나를 자동 호출한다.
+
+| 사업계획서 특성 | 자동 호출 페르소나 |
+|---|---|
+| AI/ML을 핵심 해자 또는 제품 가치로 주장 | **ML / Applied AI Research Lead** |
+| 멀티모달 퓨전·데이터 네트워크 효과·자율 에이전트 언급 | **ML / Applied AI Research Lead** |
+| 산업용 IoT 자율 제어, PLC/SCADA 개입, 기능 안전 관련 | **OT / Industrial Safety SME** |
+| 산업 안전 관련 법령·산안법·화관법 대응을 value prop으로 사용 | **OT / Industrial Safety SME** |
+| 자체 HW 제조 또는 HaaS(Hardware-as-a-Service) 모델 | **Hardware / Supply Chain Ops** |
+| ODM 위탁, 엣지 디바이스, 3년 약정 무상 대여 구조 | **Hardware / Supply Chain Ops** |

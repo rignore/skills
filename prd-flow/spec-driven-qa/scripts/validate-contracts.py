@@ -77,7 +77,10 @@ EXPECTED_DEVICE = {
     "ios": "simulator",
 }
 EXPECTED_ARTIFACT = {"android": "apk", "ios": "app_zip"}
-IMPLICIT_NATIVE_MUTATIONS = {"launch", "tap", "fill", "press_key", "back"}
+IMPLICIT_NATIVE_MUTATIONS = {"launch", "tap", "fill", "press_key", "back", "open_notifications"}
+ANDROID_PRESENCE_STATES = {"present", "absent"}
+ANDROID_WAIT_STATES = ANDROID_PRESENCE_STATES | {"enabled", "disabled", "checked", "unchecked"}
+ANDROID_PARTIAL_LOCATORS = {"text_contains", "description_contains"}
 IMPLICIT_STATE_MUTATIONS = {
     "activate",
     "click",
@@ -155,6 +158,7 @@ EVIDENCE_KINDS = {
 SELF_REPORT_EVIDENCE_KINDS = {"agent_report", "agent_self_report", "self_report"}
 
 IDENTIFIER_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,127}$")
+ANDROID_ACTIVITY_PATTERN = re.compile(r"(?:[A-Za-z_][A-Za-z0-9_$]*)?(?:\.[A-Za-z_][A-Za-z0-9_$]*)+")
 SHA256_PATTERN = re.compile(r"^sha256:[0-9a-f]{64}$")
 BEARER_PATTERN = re.compile(r"\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}", re.I)
 JWT_PATTERN = re.compile(
@@ -3036,10 +3040,25 @@ class ContractValidator:
         defaults_version = value.get("defaults_version")
         return defaults_version if isinstance(defaults_version, str) and defaults_version else None
 
-    def _scan_unresolved_provider_args(self, value: Any, path: str) -> None:
+    def _scan_unresolved_provider_args(
+        self, value: Any, path: str, *, android_launch: bool = False
+    ) -> None:
         if isinstance(value, Mapping):
             for raw_key, child in value.items():
                 child_path = _path(path, raw_key)
+                if android_launch and raw_key == "activity":
+                    # A Java nested class such as .Main$Nested contains a literal '$'.
+                    if (
+                        not isinstance(child, str)
+                        or len(child) > 255
+                        or not ANDROID_ACTIVITY_PATTERN.fullmatch(child)
+                    ):
+                        self.add(
+                            "E_PROVIDER_ARGS_INVALID",
+                            child_path,
+                            "activity must be a relative or fully qualified Android class name of at most 255 characters",
+                        )
+                    continue
                 key_text = str(raw_key)
                 separated = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key_text).lower()
                 unresolved_key = (
@@ -3084,6 +3103,19 @@ class ContractValidator:
                 path,
                 "provider_args must not contain runtime template or environment substitutions",
             )
+
+    def _validate_android_locator_state(self, action: Any, args: dict, path: str, *, scenario_input: bool) -> None:
+        locator = args.get("locator")
+        partial = isinstance(locator, dict) and _enum_member(locator.get("by"), ANDROID_PARTIAL_LOCATORS)
+        if partial and action != "wait_for":
+            self.add("E_LOCATOR_ACTION_UNSUPPORTED", _path(path, "locator"), "partial text locators require wait_for")
+        if action == "wait_for":
+            allowed = ANDROID_PRESENCE_STATES if partial else ANDROID_WAIT_STATES
+            state = args.get("state", "present")
+            if scenario_input and state is None:
+                state = "present"  # The compiler has always defaulted null scenario input to present.
+            if not _enum_member(state, allowed):
+                self.add("E_WAIT_STATE_UNSUPPORTED", _path(path, "state"), f"wait_for state must be one of {', '.join(sorted(allowed))}")
 
     def _validate_actions(
         self,
@@ -3141,7 +3173,7 @@ class ContractValidator:
                 self.add(
                     "E_NATIVE_MUTATION_CLASSIFICATION_INVALID",
                     _path(action_path, "mutation"),
-                    "Android launch, tap, fill, press_key, and back must be potential or confirmed mutations",
+                    "Android launch, tap, fill, press_key, back, and open_notifications must be potential or confirmed mutations",
                 )
             if _enum_member(action.get("action"), IMPLICIT_STATE_MUTATIONS) and mutation == "none":
                 self.add(
@@ -3150,6 +3182,14 @@ class ContractValidator:
                     "state-changing web/API actions must be potential or confirmed mutations",
                 )
             arguments = action.get("arguments")
+            if android_native:
+                args_field = "arguments" if context == "scenario" else "provider_args"
+                android_args = action.get(args_field)
+                if isinstance(android_args, dict):
+                    self._validate_android_locator_state(
+                        action.get("action"), android_args, _path(action_path, args_field),
+                        scenario_input=context == "scenario",
+                    )
             if context == "scenario":
                 if "arguments" in action and not isinstance(arguments, dict):
                     self.add(
@@ -3185,7 +3225,8 @@ class ContractValidator:
                     )
                 else:
                     self._scan_unresolved_provider_args(
-                        provider_args, _path(action_path, "provider_args")
+                        provider_args, _path(action_path, "provider_args"),
+                        android_launch=android_native and action.get("action") == "launch",
                     )
                 timeout_ms = action.get("timeout_ms")
                 if (

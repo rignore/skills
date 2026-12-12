@@ -14,7 +14,7 @@
 
 ### 1.2 Load Requirements Analysis
 - requirements.md (includes intent analysis)
-- requirement-verification-questions.md (with answers)
+- requirement-verification-questions.md (agent-owned decision records from the session)
 
 ### 1.3 Load User Stories (if executed)
 - stories.md
@@ -253,7 +253,7 @@ Create `aidlc-docs/inception/plans/execution-plan.md`:
 ```mermaid
 flowchart TD
     Start(["User Request"])
-    
+
     subgraph INCEPTION["🔵 INCEPTION PHASE"]
         WD["Workspace Detection<br/><b>STATUS</b>"]
         RE["Reverse Engineering<br/><b>STATUS</b>"]
@@ -264,7 +264,7 @@ flowchart TD
         UP["Units Planning<br/><b>STATUS</b>"]
         UG["Units Generation<br/><b>STATUS</b>"]
     end
-    
+
     subgraph CONSTRUCTION["🟢 CONSTRUCTION PHASE"]
         FD["Functional Design<br/><b>STATUS</b>"]
         NFRA["NFR Requirements<br/><b>STATUS</b>"]
@@ -273,18 +273,18 @@ flowchart TD
         CG["Code Generation<br/>(Planning + Generation)<br/><b>EXECUTE</b>"]
         BT["Build and Test<br/><b>EXECUTE</b>"]
     end
-    
+
     subgraph OPERATIONS["🟡 OPERATIONS PHASE"]
         OPS["Operations<br/><b>PLACEHOLDER</b>"]
     end
-    
+
     Start --> WD
     WD --> RA
     RA --> WP
     WP --> CG
     CG --> BT
     BT --> End(["Complete"])
-    
+
     %% Replace STATUS with COMPLETED, SKIP, EXECUTE as appropriate
     %% Apply styling based on status
 ```
@@ -365,7 +365,7 @@ Update `aidlc-docs/aidlc-state.md`:
 - [x] Reverse Engineering (if applicable)
 - [x] Requirements Analysis
 - [x] User Stories (if applicable)
-- [x] Workflow Planning
+- [ ] Workflow Planning - AWAITING_APPROVAL
 - [ ] Application Design - [EXECUTE/SKIP]
 - [ ] Units Planning - [EXECUTE/SKIP]
 - [ ] Units Generation - [EXECUTE/SKIP]
@@ -383,9 +383,9 @@ Update `aidlc-docs/aidlc-state.md`:
 
 ## Current Status
 - **Lifecycle Phase**: INCEPTION
-- **Current Stage**: Workflow Planning Complete
-- **Next Stage**: [Next stage to execute]
-- **Status**: Ready to proceed
+- **Current Stage**: Workflow Planning
+- **Next Stage**: Approval gate for execution-plan.md
+- **Status**: AWAITING_APPROVAL
 ```
 
 ## Step 9: Present Plan to User
@@ -438,24 +438,26 @@ I recommend skipping [Y] stages:
 
 **Estimated Timeline**: [Duration]
 
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
+> **📋 <u>**REVIEW REQUIRED:**</u>**
 > Please examine the execution plan at: `aidlc-docs/inception/plans/execution-plan.md`
 
 > **🚀 <u>**WHAT'S NEXT?**</u>**
 >
 > **You may:**
 >
-> 🔧 **Request Changes** - Ask for modifications to the execution plan if required
+> 🔧 **Request Changes** — Behavior: keep Workflow Planning open, revise stage order or inclusion, and recalculate dependencies. Benefit: prevents execution against the wrong sequence. Cost/risk: delays downstream design.
 > [IF any stages are skipped:]
-> 📝 **Add Skipped Stages** - Choose to include stages currently marked as SKIP
-> ✅ **Approve & Continue** - Approve plan and proceed to **[Next Stage Name]**
+> 📝 **Add Skipped Stages** — Behavior: move named skipped stages into the execution plan. Benefit: adds their analysis and approval coverage. Cost/risk: increases duration and artifact maintenance.
+> ✅ **Approve & Continue** — Behavior: freeze the execution order and stage scope, mark planning complete after this reply, and proceed to **[Next Stage Name]**. Benefit: gives all later work one approved sequence. Cost/risk: changing it later may invalidate dependent plans.
+>
+> **Recommendation:** Approve only when dependencies, included stages, and checks match the agreed scope; otherwise request changes. Add a skipped stage only when its omitted risk exceeds its added cost.
 ```
 
 ## Step 10: Handle User Response
 
-- **If approved**: Proceed to next stage in execution plan
-- **If changes requested**: Update execution plan and re-confirm
-- **If user wants to force include/exclude stages**: Update plan accordingly
+- **If approved**: Record the approval, mark Workflow Planning `[x]`, set the approved next stage as current, then proceed
+- **If changes requested**: Keep Workflow Planning open, update the execution plan, rerun relevant checks, and re-confirm
+- **If user wants to force include/exclude stages**: Update the plan and consequences, keep the stage open, and present the gate again
 
 ## Step 11: Log Interaction
 
@@ -464,7 +466,7 @@ Log in `aidlc-docs/audit.md`:
 ```markdown
 ## Workflow Planning - Approval
 **Timestamp**: [ISO timestamp]
-**AI Prompt**: "Ready to proceed with this plan?"
+**AI Prompt**: "[Complete localized approval menu with Request Changes, any sanctioned add-stage option, Approve & Continue, per-option behavior/benefit/cost-risk, and recommendation]"
 **User Response**: "[User's COMPLETE RAW response]"
 **Status**: [Approved/Changes Requested]
 **Context**: Workflow plan created with [X] stages to execute
