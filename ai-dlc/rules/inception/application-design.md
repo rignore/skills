@@ -40,10 +40,11 @@ Application Design focuses on:
 ### 4. Generate Context-Appropriate Questions
 **DIRECTIVE**: Analyze the requirements and stories to generate questions relevant to THIS specific application design. Use the categories below as guidance. Evaluate each category and, when in doubt about applicability, ask the question rather than skipping it — overconfidence leads to poor outcomes (see overconfidence-prevention.md).
 
-- EMBED questions using [Answer]: tag format
+- Present unresolved design choices in chat; do not embed blank answer fields in the plan
 - Focus on ANY ambiguities, missing information, or areas needing clarification
 - Generate questions wherever user input would improve design decisions
-- **When in doubt, ask the question** - overconfidence leads to poor designs
+- **When in doubt, classify decision ownership first** — ask user-owned architecture decisions; resolve delegated implementation details from evidence and record material rationale
+- Explain every internal term and each option's behavior, benefit, cost/risk, and recommendation before asking
 
 **Question categories to evaluate** (consider ALL categories):
 - **Component Identification** - Ask about component boundaries, organization, and grouping strategies
@@ -54,21 +55,21 @@ Application Design focuses on:
 
 ### 5. Store Application Design Plan
 - Save as `aidlc-docs/inception/plans/application-design-plan.md`
-- Include all [Answer]: tags for user input
+- Include an agent-owned `Decision Records` section containing only decisions already made in chat; do not add blank answer fields
 - Ensure plan covers all design aspects
 
 ### 6. Request User Input
-- Ask user to fill [Answer]: tags directly in the plan document
-- Emphasize importance of design decisions
-- Provide clear instructions on completing the [Answer]: tags
+- Present the next unresolved design decision in chat using `common/question-format-guide.md`
+- Explain the options, trade-offs, and recommendation in plain language
+- Tell the user the agent will record the result; do not request document editing
 
-### 7. Collect Answers
-- Wait for user to provide answers to all questions using [Answer]: tags in the document
-- Do not proceed until ALL [Answer]: tags are completed
-- Review the document to ensure no [Answer]: tags are left blank
+### 7. Receive and Record Session Decisions
+- Wait for the user's response in chat
+- Validate it, then write the decision into the plan's `Decision Records` section and update `audit.md`
+- Do not proceed until every material application-design decision is explicitly resolved and recorded
 
-### 8. ANALYZE ANSWERS (MANDATORY)
-Before proceeding, you MUST carefully review all user answers for:
+### 8. VALIDATE SESSION DECISIONS (MANDATORY)
+Before proceeding, you MUST carefully review all user chat responses for:
 - **Vague or ambiguous responses**: "mix of", "somewhere between", "not sure", "depends"
 - **Undefined criteria or terms**: References to concepts without clear definitions
 - **Contradictory answers**: Responses that conflict with each other
@@ -77,7 +78,7 @@ Before proceeding, you MUST carefully review all user answers for:
 
 ### 9. MANDATORY Follow-up Questions
 If the analysis in step 8 reveals ANY ambiguous answers, you MUST:
-- Add specific follow-up questions to the plan document using [Answer]: tags
+- Ask specific follow-up questions in chat and update the same agent-owned decision record after resolution
 - DO NOT proceed to approval until all ambiguities are resolved
 - Examples of required follow-ups:
   - "You mentioned 'mix of A and B' - what specific criteria should determine when to use A vs B?"
@@ -106,6 +107,20 @@ If the analysis in step 8 reveals ANY ambiguous answers, you MUST:
   - Data flow diagrams
 - Create `aidlc-docs/inception/application-design/application-design.md` that consolidates the multiple design docs created above in a single doc.
 
+### 10-A. Architecture Overview Diagram — show it to the user before the gate (MANDATORY, added 2026-12-08)
+
+The user approves the architecture at this gate, and prose component lists do not let a product manager see the whole structure. As soon as the overall structure can be drawn, draw it and put it in front of the user. Do not wait for the wave-end `design-view.md`.
+
+- **When**: the earliest point at which components, their dependencies, and (for agent products) the decision structure are settled enough to draw. This is no later than the end of step 10. If an imported spec already fixes the structure before Application Design (for example a prd-flow agent spec), show a draft earlier and mark it as a draft. If Application Design is skipped, produce the diagram at the Workflow Planning gate instead.
+- **What**: create `aidlc-docs/inception/application-design/architecture-overview.md` with Mermaid diagrams. Each diagram is preceded by a two- or three-sentence explanation in the user's language, in full sentences, with business names rather than identifiers.
+  1. **Overall structure**: components, external systems, data stores, and who calls whom.
+  2. **Decision structure** (required when the product contains an agent or rule-based decisions): what triggers a run, which decisions are made in which order, which decisions the model makes and which are fixed by code or policy, where a human approval sits, and what happens on each branch including refusal, no answer, and failure.
+  3. **Main flow**: one sequence diagram for the happy path of the core task, plus state transitions when the product has a state machine.
+  - Tag each element as `[기획 확정]` (from the spec) or `[에이전트 결정]` (chosen in this stage) so the user sees what is new.
+- **Render**: Mermaid does not render in a terminal or chat. Validate the syntax (`common/content-validation.md`), then run `node <skill-dir>/templates/render-design-view.mjs aidlc-docs/inception/application-design/architecture-overview.md` to produce `architecture-overview.html` in the same folder. Confirm the HTML renders every diagram without a syntax error before showing it.
+- **Show**: put the rendered result in front of the user with whatever the environment offers (file card, side panel, or the file path), and summarize in the chat what each diagram shows. The completion message in step 12 must name this file first under REVIEW REQUIRED. Do not ask for approval before the diagram has been shown.
+- **Keep current**: when a later stage changes the structure (Units Generation, a structure/policy (A) decision, a wave), update this file and re-render. Each wave's `design-view.md` reuses these diagrams at unit level.
+
 ### 11. Log Approval
 - Log approval prompt with timestamp in `aidlc-docs/audit.md`
 - Include complete approval prompt text
@@ -118,17 +133,19 @@ If the analysis in step 8 reveals ANY ambiguous answers, you MUST:
 
 [AI-generated summary of application design artifacts created in bullet points]
 
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
-> Please examine the application design artifacts at: `aidlc-docs/inception/application-design/`
+> **📋 <u>**REVIEW REQUIRED:**</u>**
+> Start with the rendered architecture overview (`aidlc-docs/inception/application-design/architecture-overview.html`, step 10-A), then examine the application design artifacts at: `aidlc-docs/inception/application-design/`
 
 > **🚀 <u>**WHAT'S NEXT?**</u>**
 >
 > **You may:**
 >
-> 🔧 **Request Changes** - Ask for modifications to the application design if required
+> 🔧 **Request Changes** — Behavior: keep Application Design open, revise components or interfaces, and revalidate dependencies. Benefit: prevents downstream units from inheriting a faulty architecture. Cost/risk: delays decomposition or construction.
 > [IF Units Generation is skipped:]
-> 📝 **Add Units Generation** - Choose to include **Units Generation** stage (currently skipped)
-> ✅ **Approve & Continue** - Approve design and proceed to **[Units Generation/CONSTRUCTION PHASE]**
+> 📝 **Add Units Generation** — Behavior: add an explicit unit-decomposition stage before construction. Benefit: makes ownership and dependency boundaries auditable. Cost/risk: adds planning and approval work.
+> ✅ **Approve & Continue** — Behavior: freeze the application design as the downstream architecture, mark the stage complete after this reply, and proceed to **[Units Generation/CONSTRUCTION PHASE]**. Benefit: enables implementation against stable boundaries. Cost/risk: later design changes may reopen unit and construction artifacts.
+>
+> **Recommendation:** Approve only when design checks pass and interfaces match approved requirements; otherwise request changes. Add Units Generation when multiple ownership or dependency boundaries need explicit control.
 ```
 
 ### 13. Wait for Explicit Approval

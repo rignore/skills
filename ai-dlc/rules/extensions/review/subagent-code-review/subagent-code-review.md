@@ -6,19 +6,21 @@ These rules add an **isolated code review** to the Code Generation stage. After 
 
 This mirrors the generation-≠-evaluation separation used elsewhere in this toolchain: the entity that produces an artifact does not grade it.
 
-**Enforcement**: At the Code Generation stage, the model MUST run the reviewer and resolve all blocking findings before presenting the stage completion message.
+**Enforcement**: At the Code Generation stage, the model MUST run the reviewer and resolve all blocking findings before presenting the stage completion message. In autonomous CONSTRUCTION (`construction/autonomous-unit-loop.md`), the review is step 5 of the unit loop and "0 Critical findings" is half of the unit's completion condition; there is no completion message.
+
+**Revised 2026-10-17**: CR-05 (two automatic fix rounds, then escalate to the user) is abolished — see `common/decision-authority.md` §6. The reviewer input is the diff and the plan only, and the report covers correctness and requirement defects only.
 
 ### Blocking Review Finding Behavior
 
 A **blocking review finding** is any finding the reviewer classifies as **Critical** (see CR-03). A blocking review finding means:
 1. The finding MUST be listed under a "Code Review Findings" section with its severity, the affected file, and the plan reference it violates
-2. The stage MUST NOT present the "Continue to Next Stage" option until all Critical findings are resolved or explicitly waived by the user
-3. The model MUST route Critical findings into the bounded auto-fix loop (CR-05) before presenting completion
+2. The unit MUST NOT be marked complete (autonomous mode) or present the "Continue to Next Stage" option (supervised mode) until all Critical findings are resolved. Waiving a Critical finding is a user decision taken only at a gate
+3. The model MUST route Critical findings into the next fix round of the unit loop (`construction/autonomous-unit-loop.md` §4–§5)
 4. The finding MUST be logged in `aidlc-docs/audit.md` with severity, file, and plan reference
 
 ### Default Enforcement
 
-Critical findings are **blocking** by default. Major and Minor findings are **non-blocking** — they are reported in the completion message for the user to accept or defer, but they do not stop the workflow.
+Critical findings are **blocking** by default. Major findings are **non-blocking** — the implementing agent decides whether to fix or defer each one (a class B decision recorded in `rulings.md`) and they surface in the wave's design view; they do not stop the workflow.
 
 ### Verification Criteria Format
 
@@ -28,95 +30,93 @@ Verification items in this document are plain bullet points describing complianc
 
 ## Rule CR-01: Reviewer Isolation
 
-**Rule**: The reviewer MUST run as a separate subagent invocation that does NOT receive the generation session's conversation, reasoning, or trial-and-error history. The reviewer receives only a **review context pack**:
+**Rule**: The reviewer MUST run as a separate subagent invocation that does NOT receive the generation session's conversation, reasoning, or trial-and-error history. The reviewer receives only a **review context pack** of two things:
 
 **Provided to the reviewer**:
-- The approved code generation plan for the unit (`aidlc-docs/construction/plans/{unit-name}-code-generation-plan.md`)
-- The unit's design artifacts (functional design, NFR design, infrastructure design as applicable)
-- The unit's interface contracts (method signatures, API endpoints, shared data models it must honor)
-- The generated code: the list of created/modified files and their contents (or diff for brownfield)
-- The test execution results, **when they exist at this stage**: red/green confirmation records if the TDD extension is enabled. When TDD is disabled, unit tests are authored but not yet executed at Code Generation (execution is deferred to Build and Test per `construction/code-generation.md` Completion Criteria), so no execution results are in the pack — see CR-02 for how the reviewer treats this case
+- **The diff** of the unit against its base commit (created/modified files; for new files, their contents). The diff includes the unit's code summary documents under `aidlc-docs/construction/{unit-name}/code/` (TDD red/green records when TDD is enabled).
+- **The plan**: the unit's code generation plan (`aidlc-docs/construction/plans/{unit-name}-code-generation-plan.md`), which carries the assigned stories, acceptance criteria, expected interfaces and contracts (code-generation.md Step 3), and the unit's `goal.json`.
 
 **NOT provided to the reviewer**:
 - The generation conversation or the generating model's chain of thought
+- The implementing agent's claim that the work is done or passes
+- Full test logs (whether `doneWhen` passed is decided by the commands themselves, not by the reviewer)
 - Any instruction to be lenient or to assume the code is correct
 
 **Verification**:
 - The reviewer is invoked as a distinct subagent, not the same context that generated the code
-- The review context pack contains the approved plan and interface contracts
-- The review context pack excludes the generation conversation/reasoning
+- The review context pack contains the diff and the plan
+- The review context pack excludes the generation conversation/reasoning and the author's completion claim
 
 ---
 
-## Rule CR-02: Review Scope — Plan Conformance
+## Rule CR-02: Review Scope — Correctness and Requirement Defects Only
 
-**Rule**: The reviewer evaluates the generated code strictly against the approved plan and design, not against its own preferences. The review MUST check:
-- **Plan conformance**: every planned step produced the artifact it described; no planned functionality is missing
-- **Interface contract compliance**: the code honors the declared method signatures, API endpoints, and shared data models — no silent contract changes
-- **Test presence and coverage**: tests exist for the unit's stories and cover their acceptance criteria. Pass/fail is conditional on TDD: if the TDD extension is **enabled**, the red/green confirmation records (TDD-02/TDD-03) MUST show the tests passing; if TDD is **disabled**, unit tests are not yet executed at this stage, so the reviewer checks presence and coverage only and defers pass/fail to Build and Test (the reviewer MUST NOT treat not-yet-executed tests as failing)
-- **Boundary compliance**: no files outside the unit's declared code paths were created or modified
-- **Story coverage**: every story assigned to the unit is implemented
+**Rule**: The reviewer reports only two kinds of defect, judged against the plan:
+- **Correctness defects**: the code does something wrong — a concrete input or state produces a wrong result, a crash, data loss, a security hole, or a race.
+- **Requirement defects**: an assigned story or acceptance criterion is not implemented or not covered by any test; a contract in the plan is violated (method signature, endpoint, shared data shape); a file outside the unit's `allowedPaths` was changed without a ruling; a TDD red record is missing when TDD is enabled.
 
-The reviewer MUST NOT propose scope changes, redesigns, or new features. Findings are limited to deviations from the approved plan/design and defects in fulfilling it.
+**Do not over-report.** Style, naming, formatting, structure preferences, "could be cleaner", speculative future needs, and alternative designs are **not findings** and MUST NOT be reported. A finding that cannot name a concrete failing input/state or a specific violated plan item is not a finding. Over-reporting creates fix rounds that change nothing the user cares about and burns the unit's budget.
+
+The reviewer MUST NOT propose scope changes, redesigns, or new features. Whether tests pass is decided by the `doneWhen` commands, not by the reviewer.
 
 **Verification**:
-- Each finding references a specific plan item, interface contract, or story it relates to
-- The reviewer did not introduce new requirements or redesign proposals
-- The review covers plan conformance, contract compliance, test presence and coverage (and pass/fail when TDD is enabled), boundaries, and story coverage
+- Each finding references a specific plan item, contract, or acceptance criterion, or a concrete failing input/state
+- The reviewer did not introduce new requirements, redesign proposals, or style findings
+- The review covered correctness, story and acceptance-criterion coverage, contract compliance, and boundaries
 
 ---
 
 ## Rule CR-03: Severity Classification
 
-**Rule**: Every finding MUST be classified into exactly one severity. The reviewer outputs findings with this schema: `severity · file · issue · plan_reference`.
+**Rule**: Every finding MUST be classified into exactly one severity. The reviewer outputs findings with this schema: `severity · file · issue · plan_reference_or_failing_input`.
 
 | Severity | Meaning | Blocking |
 |---|---|---|
-| **Critical** | Approved plan not fulfilled; interface contract violated; no tests authored for an assigned story; when TDD is enabled, tests failing or a red confirmation missing; files modified outside the unit's boundary; an assigned story not implemented | Yes — blocks completion |
-| **Major** | Code works but diverges from the plan's intent; missing error handling; a planned edge case not handled | No — reported for user decision |
-| **Minor** | Style, naming, formatting, non-functional cleanliness | No — recorded |
+| **Critical** | A correctness defect with a concrete failing input/state; an assigned story or acceptance criterion not implemented or with no test; a contract in the plan violated; files modified outside `allowedPaths` without a ruling; when TDD is enabled, a red confirmation missing | Yes — blocks unit completion |
+| **Major** | A planned edge case or error path not handled, where the failing input is concrete but the impact is limited | No — the implementing agent fixes or defers it and records a ruling |
+
+Style, naming, and formatting are not reported (CR-02); the former Minor severity is retired.
 
 The reviewer MUST default to the higher severity when a finding is ambiguous between two levels (lean toward blocking rather than waving through).
 
 **Verification**:
-- Every finding has exactly one severity from {Critical, Major, Minor}
-- Contract violations, boundary breaches, and tests entirely absent for an assigned story are classified Critical; failing tests are Critical only when TDD is enabled (pass/fail is otherwise deferred to Build and Test)
+- Every finding has exactly one severity from {Critical, Major}
+- Contract violations, boundary breaches, and tests entirely absent for an assigned story are classified Critical
 - Ambiguous findings are classified at the higher severity, not the lower
 
 ---
 
 ## Rule CR-04: Critical Findings Block Completion
 
-**Rule**: If the review produces any Critical finding, the model MUST NOT present the unit's Code Generation completion message. It MUST instead route the Critical findings into the bounded auto-fix loop (CR-05). Major and Minor findings do not block; they are surfaced in the completion message once no Critical findings remain.
+**Rule**: If the review produces any Critical finding, the unit is not complete. The model MUST route the Critical findings into the next fix round of the unit loop (`construction/autonomous-unit-loop.md` §4: research note first, then 1–3 fixed changes). Major findings do not block; the implementing agent records how each was handled in `rulings.md`, and they surface in the wave's design view.
 
 **Verification**:
-- No completion message was presented while a Critical finding was open
-- Major/Minor findings appear in the completion message for user decision
+- No unit was marked complete (and no completion message was presented in supervised mode) while a Critical finding was open
+- Every Major finding has a ruling (fixed or deferred, with the reason)
 - The blocking behavior matches the "Blocking Review Finding Behavior" in the Overview
 
 ---
 
-## Rule CR-05: Bounded Auto-Fix Loop
+## Rule CR-05: (Abolished 2026-10-17) Fix Rounds Follow the Unit Loop
 
-**Rule**: Critical findings are resolved by a **fix subagent** — a fresh subagent invocation given the findings and the same isolation constraints. The fix subagent's prompt MUST include:
-- The specific Critical findings to resolve
-- The instruction: **do NOT change the approved plan's approach or the frozen interface contracts.** If a finding cannot be resolved without changing the plan or a contract, STOP and report it as an escalation rather than making the change.
-- The boundary constraint: modify only files within the unit's declared code paths
-- The instruction to keep tests green (and, if TDD is enabled, to preserve the red-before-green sequence for any newly added tests)
+The former bounded auto-fix loop (two fix rounds, then escalate to the user) is abolished (`common/decision-authority.md` §6). Critical findings are fixed in the rounds of `construction/autonomous-unit-loop.md`:
 
-After the fix subagent completes, the reviewer (CR-01) re-runs on the updated code. The loop repeats until no Critical findings remain OR **2 fix rounds have completed**. If Critical findings remain after 2 rounds, the model MUST STOP the auto-fix loop and escalate to the user: present the remaining Critical findings, what was attempted, and ask the user how to proceed. The model MUST NOT loop indefinitely.
+- Before each fix round, a research note with the five required items is written (§4), and the approach of the immediately preceding failed round may not be repeated.
+- Each fix round may change only what the research note fixed (1–3 changes), within `allowedPaths`, without A-class contract changes, without deleting or skipping tests, and (with TDD) preserving red-before-green for new tests. The fix may be done by the implementing agent or a fresh fix subagent given the findings and these constraints.
+- After each fix round, the `doneWhen` checks run and the reviewer (CR-01) re-runs on the updated diff.
+- If the cause is an A item, the unit is blocked immediately. When `fixRounds` (default 5) or `wallClockMin` is used up, the unit is blocked with `blocked-report.md` — no question is asked; the user decides at the W3 wave gate.
 
 **Verification**:
-- The fix subagent prompt forbids plan/contract changes and requires escalation instead
-- The reviewer re-runs after each fix round
-- The auto-fix loop terminates after at most 2 rounds
-- Remaining Critical findings after 2 rounds are escalated to the user, not silently accepted or looped further
+- Every fix round after a failed review has a research-notes entry, and no round repeated the previous failed approach
+- The reviewer re-ran after each fix round
+- No fix round changed an A-class contract, deleted or skipped tests, or left `allowedPaths` without a ruling
+- Budget exhaustion produced a blocked report, not a user question or an infinite loop
 
 ---
 
 ## Rule CR-06: Review Report Artifact and Audit
 
-**Rule**: The full review output (all findings across all rounds, with severities and resolutions) MUST be saved to `aidlc-docs/construction/{unit-name}/code/review-report.md`. The orchestrator (the main workflow session) — NOT the reviewer or fix subagents — writes the audit summary to `aidlc-docs/audit.md`: the finding counts by severity, the number of fix rounds, and the final disposition (all resolved / escalated).
+**Rule**: The full review output (all findings across all rounds, with severities and resolutions) MUST be saved to `aidlc-docs/construction/{unit-name}/code/review-report.md`. The orchestrator (the main workflow session) — NOT the reviewer or fix subagents — writes the audit summary to `aidlc-docs/audit.md`: the finding counts by severity, the number of fix rounds, and the final disposition (all resolved / blocked).
 
 Subagents (reviewer and fix) MUST NOT write to `aidlc-docs/audit.md` or `aidlc-docs/aidlc-state.md`. Shared state is written only by the orchestrator.
 
@@ -133,19 +133,19 @@ These rules apply to the following AI-DLC stage:
 
 | Stage | Applicable Rules | Enforcement |
 |---|---|---|
-| Code Generation (Generation) | CR-01 through CR-06 | The reviewer runs after code generation and before the completion message; Critical findings block until resolved or escalated |
+| Code Generation (Generation) | CR-01 through CR-04, CR-06 (CR-05 abolished) | The reviewer runs after each implementation round; Critical findings block unit completion until resolved or the unit is blocked |
 
 At the Code Generation stage:
 - Run the reviewer subagent (CR-01) after PART 2 generation completes, before the completion message
 - Classify findings by severity (CR-03) and block on Critical (CR-04)
-- Resolve Critical findings via the bounded auto-fix loop (CR-05), escalating after 2 rounds
+- Resolve Critical findings via the fix rounds of `construction/autonomous-unit-loop.md` (research first, blocked report on budget exhaustion)
 - Save the review report and write the audit summary from the orchestrator (CR-06)
-- Include a "Code Review" section in the completion message summarizing Major/Minor findings for user decision
+- Surface Major findings and their rulings in the wave's design view (supervised mode: in the completion message)
 
 ---
 
 ## Interaction with Other Extensions
 
 - **TDD**: When enabled, a missing red confirmation record (TDD-02) for a logic layer is a Critical finding (CR-03), and failing/missing tests are Critical.
-- **Parallel Construction**: When enabled, the reviewer runs per unit inside that unit's worktree after implementation and before merge. The merge (and any conflict resolution) is performed by the orchestrator only after the unit's review is clean. The bounded auto-fix loop runs within the unit's worktree.
+- **Parallel Construction**: When enabled, the reviewer runs per unit inside that unit's worktree after implementation and before merge. The merge (and any conflict resolution) is performed by the orchestrator only after the unit's review is clean. Fix rounds run within the unit's worktree.
 - **Security Baseline / PBT**: Their blocking findings are evaluated at their own stages per their Enforcement Integration; the reviewer additionally treats an un-remediated blocking finding from an enabled extension as a Critical review finding if it appears in generated code.

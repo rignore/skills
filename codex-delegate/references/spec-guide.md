@@ -1,9 +1,5 @@
 # SPEC 작성 지침 — 실증 반려 사례에서 추출한 규율
 
-실증 1의 Round 1 SPEC(v1)이 두 결함으로 반려됐고, v2에서 교정해 승인됐다.
-이 문서의 규율은 그 v1→v2 diff에서 추출했다. 원본:
-`~/knowledge-base/_codex-inbox/TASK-SPEC.md`(v1) / `TASK-SPEC-v2.md`(v2).
-
 ## 핵심 전제
 
 **SPEC 설계 결함은 실행 결함으로 나타난다.** Codex는 SPEC의 예시 형식을 충실히 재현한다.

@@ -83,7 +83,7 @@ Phase 4에서 수정안 적용 전, 그리고 신규 스킬 작성 시 이 체�
 ```
 [ ] 스킬이 해서는 안 되는 행동이 명시됨 (예: 화살표 금지, hex 색상 금지)
 [ ] 가드레일마다 위반 예시와 올바른 예시가 짝을 이룸
-[ ] 자가 검증 체크리스트가 있음 (design-token-sync의 VERIFICATION STEP 방식)
+[ ] 자가 검증 체크리스트가 있음 (design-system-builder의 VERIFICATION STEP 방식)
 ```
 
 ---

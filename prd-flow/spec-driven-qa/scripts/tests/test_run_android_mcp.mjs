@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { compileAndroidRunbook } from "../compile-android-runbook.mjs";
+import { judgeRunnerOutput, sourceContentHash } from "../judge-results.mjs";
 import { hashRuntimeSourceTree, runAndroidMcp, toolsListProjection, validateNativeBinding } from "../run-android-mcp.mjs";
 import { sha256Json } from "../web-provider-lib.mjs";
 
@@ -96,11 +97,12 @@ async function fixture() {
 }
 
 class FakeMcpClient {
-  constructor(binding, { providerPlanHash = PROVIDER_PLAN_HASH, terminalState = "SUCCEEDED", offsetTimestamps = false } = {}) {
+  constructor(binding, { providerPlanHash = PROVIDER_PLAN_HASH, terminalState = "SUCCEEDED", offsetTimestamps = false, manifestSteps = null } = {}) {
     this.binding = binding;
     this.providerPlanHash = providerPlanHash;
     this.terminalState = terminalState;
     this.offsetTimestamps = offsetTimestamps;
+    this.manifestSteps = manifestSteps;
     this.calls = [];
     this.closed = false;
   }
@@ -131,9 +133,9 @@ class FakeMcpClient {
         external_effect_state: this.terminalState === "SUCCEEDED" ? "MUTATION_POSSIBLE" : "UNTOUCHED",
         review_required: false,
         error: this.terminalState === "SUCCEEDED" ? null : "synthetic provider failure",
-        steps: this.terminalState === "SUCCEEDED"
+        steps: this.manifestSteps ?? (this.terminalState === "SUCCEEDED"
           ? this.scenario.steps.map((step) => ({ step_id: step.id, state: "passed", started_at: "2026-08-02T00:00:01Z", finished_at: "2026-08-02T00:00:02Z", error: null }))
-          : [],
+          : []),
       },
     };
     throw new Error(`unexpected tool ${name}`);
@@ -229,11 +231,26 @@ test("preflight returns provider plan hash without approval or execution", async
   assert.equal(output.passed, true);
   assert.equal(output.provider_plan_hash, PROVIDER_PLAN_HASH);
   assert.deepEqual(output.approved_step_ids, ["launch-app"]);
+  assert.deepEqual(fake.scenario.steps[0].action, { type: "launch" });
   assert.equal(output.readiness.schema_version, "android-readiness-v1");
   assert.equal(output.readiness.apk_verification.verified, true);
   assert.equal(output.readiness.apk_verification.signer_count, 1);
   assert.equal(fake.calls.some(([name]) => name === "approve_video_job"), false);
   assert.equal(fake.calls.some(([name]) => name === "start_video_job"), false);
+});
+
+test("sends the frozen launch activity in the external MCP job", async () => {
+  const { binding } = await fixture();
+  const scenario = androidScenario();
+  for (const activity of [".MainActivity", "org.example.MainActivity"]) {
+    const config = { ...androidConfig(), launch_activity: activity };
+    const runbook = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+    const fake = new FakeMcpClient(binding);
+    const output = await runAndroidMcp({ request: requestFor(runbook, binding), runbook, binding, preflightOnly: true, clientFactory: async () => fake });
+    assert.equal(output.passed, true);
+    assert.deepEqual(fake.scenario.steps[0].action, { type: "launch", activity });
+    assert.deepEqual(output.approved_step_ids, ["launch-app"]);
+  }
 });
 
 test("JDK executable drift stops before MCP client creation", async () => {
@@ -308,6 +325,71 @@ test("approved execution replays MCP lifecycle and returns evidence without verd
   assert.equal(names.includes("inspect_native_app"), false);
   assert.ok(names.indexOf("preflight_video_job") < names.indexOf("approve_video_job"));
   assert.ok(names.indexOf("approve_video_job") < names.indexOf("start_video_job"));
+});
+
+async function runObservedWait(binding, state, locator, attributes = {}, passed = true) {
+  const scenario = androidScenario();
+  const config = androidConfig();
+  scenario.steps[1].arguments.state = state;
+  config.locators.ready_control = [locator];
+  const preflight = compileAndroidRunbook({ scenario, config, allowUnapprovedPreflight: true });
+  const runbook = compileAndroidRunbook({ scenario, config, approval: approvalFor(preflight, PROVIDER_PLAN_HASH, binding) });
+  const fake = new FakeMcpClient(binding, {
+    terminalState: passed ? "SUCCEEDED" : "FAILED",
+    manifestSteps: [
+      { step_id: "launch-app", state: "passed" },
+      { step_id: "wait-ready", state: passed ? "passed" : "failed", ...attributes },
+    ],
+  });
+  const output = await runAndroidMcp({ request: requestFor(runbook, binding), runbook, binding, clientFactory: async () => fake });
+  const source = {
+    id: "ticket-spec", kind: "acceptance_criteria", title: "Expected control state", version: "1",
+    anchors: [{ id: "save-status-ac", kind: "acceptance_criterion", title: "State", statement: `The control is ${state}.`, status: "approved" }],
+  };
+  const bundle = { schema_version: "spec-bundle-v1", spec_version: scenario.spec_version, sources: [{ ...source, content_hash: sourceContentHash(source) }] };
+  const result = judgeRunnerOutput({ bundle, scenario, runbook, runnerOutput: output, decidedAt: "2026-08-02T00:00:03Z" });
+  return { action: fake.scenario.steps[1].action, record: result.evidence.find((item) => item.kind === "locator_result")?.record, output, result };
+}
+
+test("forwards every attribute state and preserves the Appium string in the judged result", async () => {
+  const { binding } = await fixture();
+  const locator = { by: "id", value: "org.example.qa:id/control" };
+  for (const [state, name, value] of [["enabled", "enabled", "true"], ["disabled", "enabled", "false"], ["checked", "checked", "true"], ["unchecked", "checked", "false"]]) {
+    const attributes = { attribute_name: name, attribute_value: value };
+    const { action, record, result } = await runObservedWait(binding, state, locator, attributes);
+    assert.deepEqual(action, { type: "wait_for", target: locator, state });
+    assert.deepEqual(record, { locator, expected_state: state, outcome: "matched", ...attributes });
+    assert.equal(result.verdict, "pass");
+  }
+});
+
+test("preserves the last attribute on failed waits and withholds a verdict from missing observations", async () => {
+  const { binding } = await fixture();
+  const locator = { by: "accessibility_id", value: "next" };
+  for (const value of ["false", null]) {
+    const attributes = { attribute_name: "enabled", attribute_value: value };
+    const { record, result } = await runObservedWait(binding, "enabled", locator, attributes, false);
+    assert.deepEqual(record, { locator, expected_state: "enabled", outcome: "not_matched", ...attributes });
+    assert.equal(result.verdict, "blocked");
+  }
+  for (const invalid of [{}, { attribute_name: "enabled", attribute_value: null }, { attribute_name: "checked", attribute_value: "true" }, { attribute_name: "enabled", attribute_value: "false" }]) {
+    const { result } = await runObservedWait(binding, "enabled", locator, invalid);
+    assert.equal(result.verdict, "insufficient_evidence");
+    assert.equal(result.oracle_results[0].status, "not_evaluated");
+  }
+});
+
+test("forwards both partial locator kinds and their presence states to MCP and the judged result", async () => {
+  const { binding } = await fixture();
+  for (const by of ["text_contains", "description_contains"]) {
+    for (const state of ["present", "absent"]) {
+      const locator = { by, value: "신용정보" };
+      const { action, record, result } = await runObservedWait(binding, state, locator);
+      assert.deepEqual(action, { type: "wait_for", target: locator, state });
+      assert.deepEqual(record, { locator, expected_state: state, outcome: "matched" });
+      assert.equal(result.verdict, "pass");
+    }
+  }
 });
 
 test("provider plan mismatch stops before approve and start", async () => {
@@ -389,9 +471,10 @@ function interactionScenario() {
       { id: "settle", action: "pause", description: "Let the transition settle", mutation: "none", arguments: { milliseconds: 300 } },
       { id: "tap-next", action: "tap", description: "Tap next", mutation: "potential", arguments: { control_ref: "next_button" } },
       { id: "go-back", action: "back", description: "Android back", mutation: "potential" },
+      { id: "open-shade", action: "open_notifications", description: "Open the notification shade", mutation: "potential" },
       base.steps[1],
     ],
-    mutation_policy: { mode: "require_approval", approval_scope: ["launch-app", "fill-name", "press-enter", "tap-next", "go-back"], retry_policy: "never" },
+    mutation_policy: { mode: "require_approval", approval_scope: ["launch-app", "fill-name", "press-enter", "tap-next", "go-back", "open-shade"], retry_policy: "never" },
   };
 }
 
@@ -427,6 +510,7 @@ test("maps interaction steps to Native Scenario actions with approval on every m
     { type: "pause", milliseconds: 300 },
     { type: "tap", target: { by: "text", value: "Next" } },
     { type: "back" },
+    { type: "open_notifications" },
     { type: "wait_for", target: { by: "accessibility_id", value: "qa-ready" }, state: "present" },
   ]);
   assert.deepEqual(created.steps.filter((step) => step.approval === "required").map((step) => step.id), scenario.mutation_policy.approval_scope);

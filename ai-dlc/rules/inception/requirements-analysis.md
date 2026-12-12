@@ -74,19 +74,11 @@ Analyze whatever the user has provided:
    - Intent statements or descriptions (already logged in audit.md)
    - Existing requirements documents (search workspace if mentioned)
    - Pasted content or file references
-   - Convert any non-markdown documents to markdown format 
-
-#### Step 4.1: Screen Specifications Intake (prd-flow integration)
-
-**IF `requirements/screens/` exists** (populated by SKILL.md STEP 0 from a prd-flow working directory, containing wireframe `*.jsx` files and `*_description.md` screen specification documents):
-- Read every `*_description.md` — these document per-component data binding, formulas, conditional display, interactions, state transitions, and validation that the wireframe cannot show
-- Treat the JSX wireframes + descriptions as CONFIRMED UI/UX requirements: do NOT re-ask clarifying questions about screen layout, flows, or interaction details already covered there
-- In Step 5, mark the User Scenarios and UI-related Functional Requirements areas as covered by these artifacts (cite the source file), and focus questions on the remaining gaps (non-functional requirements, technical context, data/backend concerns)
-- Reference the screen artifacts in `requirements.md` (Step 7) so downstream stages (User Stories, Application Design, Code Generation) know to consume them
+   - Convert any non-markdown documents to markdown format
 
 ### Step 5: Thorough Completeness Analysis
 
-**CRITICAL**: Use comprehensive analysis to evaluate requirements completeness. Default to asking questions when there is ANY ambiguity or missing detail.
+**CRITICAL**: Use comprehensive analysis to evaluate requirements completeness. Resolve every material ambiguity, but follow `common/question-format-guide.md` ownership: ask the user only for user-owned decisions; discover facts and decide delegated implementation details from evidence.
 
 **MANDATORY**: Evaluate ALL of these areas and ask questions for ANY that are unclear:
 - **Functional Requirements**: Core features, user interactions, system behaviors
@@ -100,39 +92,40 @@ Analyze whatever the user has provided:
 
 ### Step 5.1: Extension Opt-In Prompts
 
-**MANDATORY**: Scan all loaded `*.opt-in.md` files (loaded at workflow start from `extensions/` subdirectories) for an `## Opt-In Prompt` section. For each extension that declares one, include that question in the clarifying questions file created in Step 6. Present each opt-in question in the same language as the user's conversation.
+**MANDATORY**: Scan all loaded `*.opt-in.md` files (loaded at workflow start from `extensions/` subdirectories) for an `## Opt-In Prompt` section.
 
-After receiving answers:
+- **Security Baseline** (a security decision, class A in `common/decision-authority.md`): present the decision in the active chat session using `common/question-format-guide.md`. Explain the extension's behavior, benefit, cost, and applicability in the same language as the user's conversation. Do not copy the prompt into a user-editable form.
+- **Every other extension that declares `**Default**: enabled` in its opt-in file** (Test-Driven Development, Property-Based Testing, Subagent Code Review, Parallel Construction — class B): do not ask. Record it as `Yes (default)` and mention the defaults in one line of the stage summary so the user can opt one out by saying so.
+
+After each chat decision or recorded default:
 1. Record each extension's enablement status in `aidlc-docs/aidlc-state.md` under `## Extension Configuration`:
 
 ```markdown
 ## Extension Configuration
 | Extension | Enabled | Decided At |
 |---|---|---|
-| [Extension Name] | [Yes/No] | Requirements Analysis |
+| [Extension Name] | [Yes/No/Yes (default)] | Requirements Analysis |
 ```
 
 2. **Deferred Rule Loading**: For each extension the user opted IN, load the full rules file now. The rules file is derived by naming convention: strip `.opt-in.md` from the opt-in filename and append `.md` (e.g., `security-baseline.opt-in.md` → `security-baseline.md`). For extensions the user opted OUT, do NOT load the full rules file.
 
-### Step 6: Generate Clarifying Questions (PROACTIVE APPROACH)
-   - **ALWAYS** create `aidlc-docs/inception/requirements/requirement-verification-questions.md` unless requirements are exceptionally clear and complete
-   - Ask questions about ANY missing, unclear, or ambiguous areas
-   - Focus on functional requirements, non-functional requirements, user scenarios, and business context
-   - Request user to fill in all [Answer]: tags directly in the questions document
-   - If presenting multiple-choice options for answers:
-     - Label the options as A, B, C, D etc.
-     - Ensure options are mutually exclusive and don't overlap
-     - ALWAYS include option for custom response: "X) Other (please describe after [Answer]: tag below)"
-   - Wait for user answers in the document
-   - **MANDATORY**: Analyze ALL answers for ambiguities and create follow-up questions if needed
-   - **MANDATORY**: Keep asking questions until ALL ambiguities are resolved OR user explicitly asks to proceed
+### Step 6: Resolve Missing Requirements in Chat (PROACTIVE APPROACH)
+   - Identify decisions for ANY missing, unclear, or ambiguous area. Do not create blank answer fields.
+   - Focus on functional requirements, non-functional requirements, user scenarios, and business context.
+   - Present one high-leverage policy or architecture decision at a time in the active session. Closely related low-risk items may be grouped only as allowed by `common/question-format-guide.md`.
+   - Explain every internal identifier in plain language and describe each option's behavior, benefit, cost/risk, and downstream consequence.
+   - Label meaningful, mutually exclusive options as A, B, C, etc.; put the recommended option first and include `X) Other`.
+   - Wait for the user's chat response. Never tell the user to edit `requirement-verification-questions.md`.
+   - **MANDATORY**: Analyze every response for ambiguity or contradiction and ask follow-ups in chat when needed.
+   - After each clear decision, write or update `aidlc-docs/inception/requirements/requirement-verification-questions.md` as an agent-owned decision ledger using the record shape in `common/question-format-guide.md`.
+   - If no decisions were needed, do not create the ledger.
+   - Keep asking until all material ambiguities are resolved or the user explicitly changes the scope. An explicit request to proceed does not authorize guessing an unresolved product or policy rule.
 
-### ⛔ GATE: Await User Answers
-DO NOT proceed to Step 7 until all questions in requirement-verification-questions.md are answered and validated.
-Present the question file to the user and STOP.
+### ⛔ GATE: Await Session Decisions
+DO NOT proceed to Step 7 until every required decision has been explicitly answered in chat, validated, and written by the agent to the decision ledger. Present the next unresolved choice in chat and STOP. Never send the user to a file to answer.
 
 ### Step 7: Generate Requirements Document
-   - **PREREQUISITE**: Step 6 gate must be passed — all answers received and analyzed
+   - **PREREQUISITE**: Step 6 gate must be passed — all chat decisions received, analyzed, and recorded by the agent
    - Create `aidlc-docs/inception/requirements/requirements.md`
    - Include intent analysis summary at the top:
      - User request
@@ -140,7 +133,7 @@ Present the question file to the user and STOP.
      - Scope estimate
      - Complexity estimate
    - Include both functional and non-functional requirements
-   - Incorporate user's answers to clarifying questions
+   - Incorporate the user's recorded decisions
    - Provide brief summary of key requirements
 
 ### Step 8: Update State Tracking
@@ -152,7 +145,7 @@ Update `aidlc-docs/aidlc-state.md`:
 ### 🔵 INCEPTION PHASE
 - [x] Workspace Detection
 - [x] Reverse Engineering (if applicable)
-- [x] Requirements Analysis
+- [ ] Requirements Analysis - AWAITING_APPROVAL
 ```
 
 ### Step 9: Log and Proceed
@@ -171,10 +164,10 @@ Update `aidlc-docs/aidlc-state.md`:
         - Mention architectural considerations or technical decisions if relevant
         - DO NOT include workflow instructions ("please review", "let me know", "proceed to next phase", "before we proceed")
         - Keep factual and content-focused
-     3. **Formatted Workflow Message** (mandatory): Always end with this exact format:
+     3. **Formatted Workflow Message** (mandatory): End with this structure, translating all user-facing labels and option fields to the conversation language:
 
 ```markdown
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
+> **📋 <u>**REVIEW REQUIRED:**</u>**
 > Please examine the requirements document at: `aidlc-docs/inception/requirements/requirements.md`
 
 
@@ -183,10 +176,12 @@ Update `aidlc-docs/aidlc-state.md`:
 >
 > **You may:**
 >
-> 🔧 **Request Changes** -  Ask for modifications to the requirements if required based on your review 
+> 🔧 **Request Changes** — Behavior: keep Requirements Analysis open, revise the requirements, and revalidate affected decisions. Benefit: prevents an incorrect scope or policy from becoming a downstream contract. Cost/risk: delays the next planning stage.
 > [IF User Stories will be skipped, add this option:]
-> 📝 **Add User Stories** - Choose to Include **User Stories** stage (currently skipped based on project simplicity)  
-> ✅ **Approve & Continue** - Approve requirements and proceed to **[User Stories/Workflow Planning]**
+> 📝 **Add User Stories** — Behavior: include the User Stories stage before workflow planning. Benefit: adds persona and journey traceability. Cost/risk: adds an approval stage and documentation work.
+> ✅ **Approve & Continue** — Behavior: freeze the requirements as the product contract, mark the stage complete after this reply, and proceed to **[User Stories/Workflow Planning]**. Benefit: enables downstream design against an approved scope. Cost/risk: later requirement changes may reopen dependent artifacts.
+>
+> **Recommendation:** Approve only when every material decision is resolved, required checks pass, and the document matches the intended product behavior; otherwise request changes. Add User Stories only when persona or journey traceability materially improves the project.
 
 ---
 ```
@@ -194,5 +189,6 @@ Update `aidlc-docs/aidlc-state.md`:
 **Note**: Include the "Add User Stories" option only when User Stories stage will be skipped. Replace [User Stories/Workflow Planning] with the actual next stage name.
 
    - Wait for explicit user approval before proceeding
-   - Record approval response with timestamp
-   - Update Requirements Analysis stage complete in aidlc-state.md
+   - If changes are requested, keep Requirements Analysis open, revise and revalidate, then repeat the gate
+   - Record the approval response with timestamp and complete raw input
+   - Only after explicit approval, update Requirements Analysis to `[x]` in aidlc-state.md and set the approved next stage

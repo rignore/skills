@@ -1,332 +1,158 @@
-# Question Format Guide
+# Decision Dialogue Guide
 
-## MANDATORY: All Questions Must Use This Format
+## MANDATORY: Decisions Happen in the Session
 
-### Rule: Never Ask Questions in Chat
-**CRITICAL**: You must NEVER ask questions directly in the chat. ALL questions must be placed in dedicated question files.
+Ask every unresolved user-owned decision in the active session conversation. Which decisions are user-owned is defined by `decision-authority.md` (class A, plus the INCEPTION stage gates and the W3 wave gate). Technical details (class B) are decided by the agent and recorded in `rulings.md`; they are not asked.
 
-### Question File Format
+**Never require the user to edit a Markdown file, fill an `[Answer]:` tag, or open a question document to respond.** Markdown files are agent-owned records written after the user decides.
 
-#### File Naming Convention
-- Use descriptive names: `{phase-name}-questions.md`
-- Examples:
-  - `classification-questions.md`
-  - `requirements-questions.md`
-  - `story-planning-questions.md`
-  - `design-questions.md`
+Use a structured user-input tool when one is available in the current mode. Otherwise present the same choice structure directly in chat.
 
-#### Question Structure
-Every question must include meaningful options plus "Other" as the last option:
+## Interaction Contract
 
-```markdown
-## Question [Number]
-[Clear, specific question text]
+1. Inspect the loaded PRD, specifications, contracts, code, and existing artifacts before asking. Do not re-ask a decision already supported by an authoritative source or an earlier explicit user response.
+2. Ask the user only when decision authority belongs to them: the A list in `decision-authority.md` §2 (scope, externally exposed data contracts, security and secrets, cost and external payment and terms, irreversible operations, side effects outside the workspace, plan breakdown), product behavior and policy, irreversible or high-level architecture, the INCEPTION stage gates, and the W3 wave gate. Do not turn discoverable facts, reversible implementation details, pass confirmations, or limit/budget events into user choices. When the user has delegated a technical detail, decide it from evidence and record the rationale in `rulings.md` (CONSTRUCTION) or the phase ledger (INCEPTION).
+3. Ask one high-leverage policy or architecture decision at a time. Up to three tightly related, low-risk decisions may be grouped when that does not obscure trade-offs.
+4. Present meaningful, mutually exclusive options and a free-form `Other` path.
+5. Put the recommended option first and mark it `Recommended`. Give evidence for the recommendation.
+6. Wait for the user's response in chat. Do not infer approval or select on the user's behalf.
+7. Validate the response for ambiguity and contradiction.
+8. Once the decision is clear, write it into the phase's agent-owned Markdown decision ledger, update the affected artifact and `aidlc-state.md`, and append the raw interaction to `audit.md`.
+9. Only then continue past the decision gate.
 
-A) [First meaningful option]
-B) [Second meaningful option]
-[...additional options as needed...]
-X) Other (please describe after [Answer]: tag below)
+## Plain-Language Requirement
 
-[Answer]: 
-```
+The user must be able to decide without already knowing the project's internal codes.
 
-**CRITICAL**: 
-- "Other" is MANDATORY as the LAST option for every question
-- Only include meaningful options - don't make up options to fill slots
-- Use as many or as few options as make sense (minimum 2 + Other)
+- Derive every identifier's expansion and responsibility from an authoritative project source. Never invent a full name, purpose, input, output, or boundary from the identifier alone.
+- If authoritative sources disagree, explain each source-backed meaning and make that conflict the decision context. If no loaded source defines the identifier, state that the meaning is unavailable and request the missing source or context before constructing options.
+- Introduce a concept in plain language first, then show its identifier in parentheses when useful: `개인 거래 패턴 분석(M4)`.
+- Never use only a model number, requirement ID, class name, schema name, or acronym as an option label or explanation.
+- Explain what the component does, when it runs, what information it reads, and what user-visible or operational behavior changes.
+- For each option, state the behavior, main benefit, cost or risk, and when it is appropriate.
+- Expand the term again in every option when the options may be read independently.
+- Localize the option labels and field labels as well as the prose to the user's conversation language.
+- Keep source-level names in the written record for traceability, while keeping the chat explanation understandable to a non-engineer.
 
-### Complete Example
+## Chat Choice Format
 
-```markdown
-# Requirements Clarification Questions
-
-Please answer the following questions to help clarify the requirements.
-
-## Question 1
-What is the primary user authentication method?
-
-A) Username and password
-B) Social media login (Google, Facebook)
-C) Single Sign-On (SSO)
-D) Multi-factor authentication
-E) Other (please describe after [Answer]: tag below)
-
-[Answer]: 
-
-## Question 2
-Will this be a web or mobile application?
-
-A) Web application
-B) Mobile application
-C) Both web and mobile
-D) Other (please describe after [Answer]: tag below)
-
-[Answer]: 
-
-## Question 3
-Is this a new project or existing codebase?
-
-A) New project (greenfield)
-B) Existing codebase (brownfield)
-C) Other (please describe after [Answer]: tag below)
-
-[Answer]: 
-```
-
-### User Response Format
-Users will answer by filling in the letter choice after [Answer]: tag:
+Use this structure, localized to the user's conversation language:
 
 ```markdown
-## Question 1
-What is the primary user authentication method?
+결정할 내용: [plain-language decision title]
 
-A) Username and password
-B) Social media login (Google, Facebook)
-C) Single Sign-On (SSO)
-D) Multi-factor authentication
+[Why this decision is needed now and what downstream behavior it controls. Define internal identifiers here.]
 
-[Answer]: C
+A) [쉬운 말로 쓴 선택지 이름] (권고)
+- 실제 동작: [behavior]
+- 장점: [main benefit]
+- 비용·위험: [main trade-off]
+
+B) [쉬운 말로 쓴 선택지 이름]
+- 실제 동작: [behavior]
+- 장점: [main benefit]
+- 비용·위험: [main trade-off]
+
+X) 기타
+- 원하는 동작이나 경계를 설명해 주세요.
+
+권고: A — [evidence-based reason].
 ```
 
-### Reading User Responses
-After user confirms completion:
-1. Read the question file
-2. Extract answers after [Answer]: tags
-3. Validate all questions are answered
-4. Proceed with analysis based on responses
+Only include meaningful options. Typical range is two to four options plus `Other`; do not invent filler choices.
 
-### Multiple Choice Guidelines
+## Agent-Owned Decision Ledgers
 
-#### Option Count
-- Minimum: 2 meaningful options + "Other" (A, B, C)
-- Typical: 3-4 meaningful options + "Other" (A, B, C, D, E)
-- Maximum: 5 meaningful options + "Other" (A, B, C, D, E, F)
-- **CRITICAL**: Don't make up options just to fill slots - only include meaningful choices
+Keep established artifact names for compatibility, but treat them as records rather than forms:
 
-#### Option Quality
-- Make options mutually exclusive
-- Cover the most common scenarios
-- Only include meaningful, realistic options
-- **ALWAYS include "Other" as the LAST option** (MANDATORY)
-- Be specific and clear
-- **Don't make up options to fill A, B, C, D slots**
+- Requirements: `aidlc-docs/inception/requirements/requirement-verification-questions.md`
+- User Stories: the `Decision Records` section of `aidlc-docs/inception/plans/story-generation-plan.md`
+- Application Design: the `Decision Records` section of `aidlc-docs/inception/plans/application-design-plan.md`
+- Units Generation: the `Decision Records` section of `aidlc-docs/inception/plans/unit-of-work-plan.md`
+- Per-unit design: the `Decision Records` section of the corresponding plan in `aidlc-docs/construction/plans/`
 
-#### Good Example:
+The compatibility filename `requirement-verification-questions.md` does not make it user-editable. The agent writes and updates it.
+
+Record each decided item in this shape:
+
 ```markdown
-## Question 5
-What database technology will be used?
-
-A) Relational (PostgreSQL, MySQL)
-B) NoSQL Document (MongoDB, DynamoDB)
-C) NoSQL Key-Value (Redis, Memcached)
-D) Graph Database (Neo4j, Neptune)
-E) Other (please describe after [Answer]: tag below)
-
-[Answer]: 
+## Decision [Number]: [Plain-language title]
+- **Status**: DECIDED
+- **Decided At**: [ISO 8601 timestamp]
+- **Decision Owner**: User
+- **Context**: [why the choice was required]
+- **Options Considered**:
+  - A: [plain-language option and trade-off]
+  - B: [plain-language option and trade-off]
+  - X: Other
+- **Decision**: [selected option and full behavioral meaning]
+- **Rationale**: [user-stated reason, or "option selected without additional rationale"]
+- **Consequences**: [requirements, design, testing, or operational effects]
+- **Technical Trace**: [model IDs, requirement IDs, schema/class names, source links]
+- **Audit Reference**: [timestamp or audit.md section]
 ```
 
-#### Bad Example (Avoid):
-```markdown
-## Question 5
-What database will you use?
+Also update the phase artifact with the resolved behavior. The ledger records why and who decided; the phase artifact records the resulting requirement or design.
 
-A) Yes
-B) No
-C) Maybe
+Do not create blank answer fields. A pending decision belongs in `aidlc-state.md` as an unresolved topic until the user answers in chat.
 
-[Answer]: 
-```
+## Response Validation
 
-### Workflow Integration
+Accept any of these when unambiguous:
 
-#### Step 1: Create Question File
-```markdown
-Create aidlc-docs/{phase-name}-questions.md with all questions
-```
+- option letter or label;
+- a natural-language statement that clearly maps to one option;
+- a custom `Other` decision with a concrete behavioral boundary.
 
-#### Step 2: Inform User
-```
-"I've created {phase-name}-questions.md with [X] questions. 
-Please answer each question by filling in the letter choice after the [Answer]: tag. 
-If none of the options match your needs, choose the last option (Other) and describe your preference. Let me know when you're done."
-```
+Ask a follow-up in chat when the response:
 
-#### Step 3: Wait for Confirmation
-Wait for user to say "done", "completed", "finished", or similar.
+- combines options without a rule for when each applies;
+- uses vague conditions such as "depending on complexity" without defining the boundary;
+- conflicts with an earlier decision or authoritative requirement;
+- delegates a product or policy choice to the agent without enough evidence to make it a technical implementation detail.
 
-#### Step 4: Read and Analyze
-```
-Read aidlc-docs/{phase-name}-questions.md
-Extract all answers
-Validate completeness
-Proceed with analysis
-```
+When following up, state the detected ambiguity, show its downstream consequence, and ask the smallest question that resolves it. Never send the user back to a file.
 
-### Error Handling
+## Approval Gates
 
-#### Missing Answers
-If any [Answer]: tag is empty:
-```
-"I noticed Question [X] is not answered. Please provide an answer using one of the letter choices 
-for all questions before proceeding."
-```
+Stage approval is also a session decision. It applies to the INCEPTION stage gates (the Units Generation gate also carries the CONSTRUCTION autonomy contract) and to the W3 wave gate. Under an approved autonomy contract, CONSTRUCTION has no per-stage approval gates (`construction/autonomous-unit-loop.md`); the gates below apply to CONSTRUCTION stages only in supervised mode.
 
-#### Invalid Answers
-If answer is not a valid letter choice:
-```
-"Question [X] has an invalid answer '[answer]'. 
-Please use only the letter choices provided in the question."
-```
+1. Summarize the artifact and link it for optional review.
+2. Present `Request Changes` and `Approve & Continue` in chat, plus any phase-sanctioned additional action. For each option, state what the agent will do, the main benefit, and the cost/risk. Explain that approval freezes the current artifact as a downstream input, while a change request keeps the stage open.
+3. Give an evidence-conditional recommendation: recommend approval only when required checks pass, no blocking finding remains, and the artifact matches the user's intent; otherwise recommend changes and name the blocker.
+4. Wait for an explicit chat response.
+5. Record the response in `audit.md`, update `aidlc-state.md`, and record it in the phase ledger when it freezes scope, architecture, interfaces, or execution order.
+6. Do not mark the stage complete or advance on silence, an empty response, an inferred preference, or merely presenting the approval menu. Persist `AWAITING_APPROVAL` when continuity state must be saved before the reply.
 
-#### Ambiguous Answers
-If user provides explanation instead of letter:
-```
-"For Question [X], please provide the letter choice that best matches your answer. 
-If none match, choose 'Other' and add your description after the [Answer]: tag."
-```
+If a phase file calls its completion block an "exact format," preserve the block's structure and sanctioned choices, not literal English labels. The plain-language explanations, localized labels, per-option consequences, and recommendation in this guide remain mandatory and override a bare or untranslated menu.
 
-### Contradiction and Ambiguity Detection
+## Legacy Project Migration
 
-**MANDATORY**: After reading user responses, you MUST check for contradictions and ambiguities.
+When resuming a project that contains `*-questions.md` or `[Answer]:` tags:
 
-#### Detecting Contradictions
-Look for logically inconsistent answers:
-- Scope mismatch: "Bug fix" but "Entire codebase affected"
-- Risk mismatch: "Low risk" but "Breaking changes"
-- Timeline mismatch: "Quick fix" but "Multiple subsystems"
-- Impact mismatch: "Single component" but "Significant architecture changes"
+1. Read the file as legacy input.
+2. Convert already completed answers into the agent-owned decision-record shape without asking again, preserving the original option text and source path.
+3. Present every still-empty or ambiguous item in chat using the format above.
+4. After the user responds, write the decision yourself and update dependent artifacts.
+5. Never instruct the user to edit the legacy file. It may remain as historical evidence or be converted when the current task authorizes that document change.
 
-#### Detecting Ambiguities
-Look for unclear or borderline responses:
-- Answers that could fit multiple classifications
-- Responses that lack specificity
-- Conflicting indicators across multiple questions
+## Extension Opt-In Decisions
 
-#### Creating Clarification Questions
-If contradictions or ambiguities detected:
+Only the Security Baseline opt-in is asked (class A). Test-Driven Development, Property-Based Testing, Subagent Code Review, and Parallel Construction are default-on (class B): record `Yes (default)` and proceed unless the user explicitly opts one out (`workflow.md` Extensions Loading).
 
-1. **Create clarification file**: `{phase-name}-clarification-questions.md`
-2. **Explain the issue**: Clearly state what contradiction/ambiguity was detected
-3. **Ask targeted questions**: Use multiple choice format to resolve the issue
-4. **Reference original questions**: Show which questions had conflicting answers
+Treat the security `*.opt-in.md` prompt as a decision source, not a form template. Present its options in chat with plain-language impact and recommendation. After the user decides:
 
-**Example**:
-```markdown
-# [Phase Name] Clarification Questions
+- update `aidlc-state.md` under `## Extension Configuration`;
+- write the choice to the Requirements decision ledger;
+- load the full extension rules only when enabled;
+- log the raw response in `audit.md`.
 
-I detected contradictions in your responses that need clarification:
+## Completion Check
 
-## Contradiction 1: [Brief Description]
-You indicated "[Answer A]" (Q[X]:[Letter]) but also "[Answer B]" (Q[Y]:[Letter]).
-These responses are contradictory because [explanation].
+Before leaving a decision gate, verify all of the following:
 
-### Clarification Question 1
-[Specific question to resolve contradiction]
-
-A) [Option that resolves toward first answer]
-B) [Option that resolves toward second answer]
-C) [Option that provides middle ground]
-D) [Option that reframes the question]
-
-[Answer]: 
-
-## Ambiguity 1: [Brief Description]
-Your response to Q[X] ("[Answer]") is ambiguous because [explanation].
-
-### Clarification Question 2
-[Specific question to clarify ambiguity]
-
-A) [Clear option 1]
-B) [Clear option 2]
-C) [Clear option 3]
-D) [Clear option 4]
-
-[Answer]: 
-```
-
-#### Workflow for Clarifications
-
-1. **Detect**: Analyze all responses for contradictions/ambiguities
-2. **Create**: Generate clarification question file if issues found
-3. **Inform**: Tell user about the issues and clarification file
-4. **Wait**: Do not proceed until user provides clarifications
-5. **Re-validate**: After clarifications, check again for consistency
-6. **Proceed**: Only move forward when all contradictions are resolved
-
-#### Example User Message
-```
-"I detected 2 contradictions in your responses:
-
-1. Bug fix scope vs. codebase impact (Q1 vs Q2)
-2. Low risk vs. breaking changes (Q7 vs Q4)
-
-I've created classification-clarification-questions.md with 2 questions to resolve these.
-Please answer these clarifying questions before I can proceed with classification."
-```
-
-### Best Practices
-
-1. **Be Specific**: Questions should be clear and unambiguous
-2. **Be Comprehensive**: Cover all necessary information
-3. **Be Concise**: Keep questions focused on one topic
-4. **Be Practical**: Options should be realistic and actionable
-5. **Be Consistent**: Use same format throughout all question files
-
-### Phase-Specific Examples
-
-#### Example with 2 meaningful options:
-```markdown
-## Question 1
-Is this a new project or existing codebase?
-
-A) New project (greenfield)
-B) Existing codebase (brownfield)
-C) Other (please describe after [Answer]: tag below)
-
-[Answer]: 
-```
-
-#### Example with 3 meaningful options:
-```markdown
-## Question 2
-What is the deployment target?
-
-A) Cloud (AWS, Azure, GCP)
-B) On-premises servers
-C) Hybrid (both cloud and on-premises)
-D) Other (please describe after [Answer]: tag below)
-
-[Answer]: 
-```
-
-#### Example with 4 meaningful options:
-```markdown
-## Question 3
-What architectural pattern should be used?
-
-A) Monolithic architecture
-B) Microservices architecture
-C) Serverless architecture
-D) Event-driven architecture
-E) Other (please describe after [Answer]: tag below)
-
-[Answer]: 
-```
-
-## Summary
-
-**Remember**: 
-- ✅ Always create question files
-- ✅ Always use multiple choice format
-- ✅ **Always include "Other" as the LAST option (MANDATORY)**
-- ✅ Only include meaningful options - don't make up options to fill slots
-- ✅ Always use [Answer]: tags
-- ✅ Always wait for user completion
-- ✅ Always validate responses for contradictions
-- ✅ Always create clarification files if needed
-- ✅ Always resolve contradictions before proceeding
-- ❌ Never ask questions in chat
-- ❌ Never make up options just to have A, B, C, D
-- ❌ Never proceed without answers
-- ❌ Never proceed with unresolved contradictions
-- ❌ Never make assumptions about ambiguous responses
+- the choice was made explicitly in chat;
+- no material ambiguity or contradiction remains;
+- the decision ledger, affected artifact, `aidlc-state.md`, and `audit.md` agree;
+- no runtime instruction tells the user to fill an `[Answer]:` field;
+- every internal identifier used in the decision was explained in plain language.

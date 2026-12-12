@@ -7,6 +7,18 @@ description: Generate and validate traceable QA scenarios and deterministic runb
 
 Build traceable QA artifacts from product specifications, replay reviewed runbooks without LLM decisions, and judge only recorded evidence. Keep source, runner, judge, and result-sink providers replaceable.
 
+## Local BM25 lookup
+
+When tracing requirements across local Markdown files, locate relevant sections in the active feature folder. Keep the authoritative input bundle complete. Never use ranking to select a subset of acceptance criteria or as execution evidence. Do not run search during replay or judging.
+
+For an unset `SKILLS_ROOT`, use the repository root relative to this file (`../..`).
+
+```sh
+python3 -B "$SKILLS_ROOT/bin/skill_search.py" --root "<feature-folder>" "<query>"
+```
+
+Use one explicit directory. Read the cited lines in context. Fall back to direct inspection if unavailable or inconclusive. (`$SKILLS_ROOT/references/skill-search.md`)
+
 ## Workflow
 
 1. Identify the authoritative PRD, policy, acceptance criteria, design references, target build, and test environment.
@@ -40,7 +52,7 @@ Treat a missing web or Android provider as `blocked`, not `fail`. Treat iOS exec
 - Run saved runbooks deterministically in CI. Do not call an LLM to select actions, locators, fixtures, retries, or verdicts during replay.
 - Accept structured logs, DOM or accessibility state, UI hierarchy, locator results, network or console errors, API or database state, Android logcat, test command output, and build or artifact hashes as evidence.
 - Treat images, screenshots, and video as optional context only. Never require them for Pass and never use them as the sole Pass evidence.
-- Keep presence and visibility separate when an expectation says an element is missing or hidden. Collapsed, conditionally rendered, and off-screen elements exist in the DOM without being visible.
+- For web targets, keep presence and visibility separate when an expectation says an element is missing or hidden. Collapsed, conditionally rendered, and off-screen elements can exist in the DOM without being visible.
   - Prove absence with `locator_result` and the rule `/count equals 0` on the frozen locator. Do not use the `absent` operator on `/count`: the runner always records `count`, and `absent` tests whether the JSON path is missing, so it never matches.
   - Prove "present but hidden" with `count` of 1 or more together with `visible: false`. `visible: false` alone proves nothing, because the collector also records `false` when the visibility check itself errors.
   - Never infer absence from a whole accessibility-tree dump or from a failed collection. `accessibility_state` records only the role and ARIA state of the named locator. A collection that did not run is missing evidence, not evidence of absence.
@@ -52,7 +64,7 @@ Treat a missing web or Android provider as `blocked`, not `fail`. Treat iOS exec
 
 - Keep credentials, tokens, passwords, signing material, APK bytes, and Base64 artifacts out of bundles, scenarios, runbooks, results, and logs.
 - Reference installable Android artifacts by a local path or opaque artifact ID plus SHA-256. Accept APK only; reject AAB and physical-device execution.
-- Treat native `launch`, `tap`, `fill`, `press_key`, and `back`, plus any state-changing web or API action, as potential mutations.
+- Treat native `launch`, `tap`, `fill`, `press_key`, `back`, and `open_notifications`, plus any state-changing web or API action, as potential mutations.
 - Require an explicit approval policy for every mutation action. Never retry mutation actions automatically.
 - Create destructive and boundary states only with fixtures, mocks, seed scripts, or test endpoints in an isolated environment. Do not modify production data.
 - Redact secrets and sensitive entered values from evidence.
@@ -107,7 +119,9 @@ node scripts/run-android-mcp.mjs --request runner-request-preflight.json --runbo
 
 The preflight compiler emits `runbook_state=preflight` with `approval_ref=null`; the approved compiler emits `runbook_state=executable`. The plan hash stays identical because authorization state and the approval record are outside the frozen plan projection. Before starting the MCP process, the adapter must verify the hash-bound `JAVA_HOME/bin/java`, run `java -version`, and run the bound `apksigner verify --print-certs` against the exact APK.
 
-Bind `native-mcp-preflight-v1.provider_plan_hash`, `runtime_binding_sha256`, and the runbook plan hash into the immutable approval record. Recompile with `--approval`, then run the same adapter without `--preflight-only`. The Android MCP adapter (1.2.0) compiles a first `launch` step followed by `tap`, `fill`, `press_key`, `back`, `swipe`, `pause`, and at least one deterministic `wait_for present|absent` step, using `accessibility_id`, Android resource `id`, or `text` locators in that priority. `tap`, `fill`, `press_key`, and `back` must be labeled as mutations and are never retried; `fill` values come only from config `fixture_values`. Only `wait_for` produces `locator_result` evidence. The adapter calls an external stdio MCP server and does not embed Appium runtime code. Completed Android results must bind observed Appium and UiAutomator2 versions. When the external MCP omits them, use `enrich-android-runtime.mjs` with the exact Appium debug log before judging; never substitute configured or assumed versions.
+Bind `native-mcp-preflight-v1.provider_plan_hash`, `runtime_binding_sha256`, and the runbook plan hash into the immutable approval record. Recompile with `--approval`, then run the same adapter without `--preflight-only`. The Android MCP adapter (1.2.0) requires a first `launch` step and at least one `wait_for`. It also supports `tap`, `fill`, `press_key`, `back`, `swipe`, `pause`, and `open_notifications` (opens the system notification shade; use it instead of a home-screen swipe). For exact locators, use `accessibility_id`, Android resource `id`, or `text` in that order. A `wait_for` can check presence, absence, or one element's enabled or checked state. Use `text_contains` and `description_contains` only as sole candidates for presence or absence checks. Only `wait_for` produces `locator_result` evidence.
+
+`tap`, `fill`, `press_key`, `back`, and `open_notifications` must be labeled as mutations and are never retried. `fill` values come only from config `fixture_values`. The adapter calls an external stdio MCP server and does not embed Appium runtime code. Completed Android results must bind observed Appium and UiAutomator2 versions. When the external MCP omits them, use `enrich-android-runtime.mjs` with the exact Appium debug log before judging. Never substitute configured or assumed versions.
 
 Judge deterministic runner output with the frozen source, scenario, and runbook snapshots:
 

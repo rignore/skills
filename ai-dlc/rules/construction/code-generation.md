@@ -7,6 +7,8 @@ This stage generates code for each unit of work through two integrated parts:
 
 **Note**: For brownfield projects, "generate" means modify existing files when appropriate, not create duplicates.
 
+> **Autonomous mode (default, 2026-10-17)**: when the CONSTRUCTION autonomy contract is approved, Part 1 produces the plan without an approval gate (Steps 6–9 are skipped), Part 2 runs inside the unit loop of `construction/autonomous-unit-loop.md`, and Steps 14–16 are replaced by the loop's completion decision: every `doneWhen` in the unit's `goal.json` exits as expected **and** the independent review reports 0 Critical findings. Tests run at the tiers in `construction/test-execution.md`.
+
 ## Prerequisites
 - Unit Design Generation must be complete for the unit
 - NFR Implementation (if executed) must be complete for the unit
@@ -39,7 +41,7 @@ This stage generates code for each unit of work through two integrated parts:
   - Repository Layer Generation
   - Repository Layer Unit Testing
   - Repository Layer Summary
-  - Frontend Components Generation (if applicable — see Wireframe Seeding Rules when `requirements/screens/` exists)
+  - Frontend Components Generation (if applicable)
   - Frontend Components Unit Testing (if applicable)
   - Frontend Components Summary (if applicable)
   - Database Migration Scripts (if data models exist)
@@ -75,11 +77,14 @@ This stage generates code for each unit of work through two integrated parts:
 - [ ] Before asking for approval, log the prompt with timestamp in `aidlc-docs/audit.md`
 - [ ] Include reference to the complete unit code generation plan
 - [ ] Use ISO 8601 timestamp format
+- [ ] Set Code Generation Part 1 (Planning) to `AWAITING_APPROVAL` in `aidlc-state.md`; do not begin generation
 
-## Step 7: Wait for Explicit Approval
-- [ ] Do not proceed until the user explicitly approves the unit code generation plan
-- [ ] Approval must cover the entire plan and generation sequence
-- [ ] If user requests changes, update the plan and repeat approval process
+## Step 7: Supervised-Mode Approval (skipped in autonomous mode)
+- [ ] Present these choices in the active session, localized to the conversation language:
+  - **Request Changes** — Behavior: keep code planning open, revise steps, test coverage, or sequence, and revalidate dependencies. Benefit: catches an incomplete implementation plan before code changes. Cost/risk: delays generation.
+  - **Approve Plan & Generate Code** — Behavior: freeze the complete unit plan, mark Part 1 complete only after this reply, and begin code generation. Benefit: makes implementation traceable to one approved sequence. Cost/risk: later plan changes may require code and test rework.
+- [ ] Recommend approval only when the plan covers every assigned story, interface, test, and applicable extension check; otherwise recommend changes and name the gap.
+- [ ] Do not proceed until the user explicitly chooses. If changes are requested, keep `AWAITING_APPROVAL`, update the plan, and repeat the gate.
 
 ## Step 8: Record Approval Response
 - [ ] Log the user's approval response with timestamp in `aidlc-docs/audit.md`
@@ -87,7 +92,7 @@ This stage generates code for each unit of work through two integrated parts:
 - [ ] Mark the approval status clearly
 
 ## Step 9: Update Progress
-- [ ] Mark Code Generation Part 1 (Planning) complete in `aidlc-state.md`
+- [ ] Only after explicit approval, mark Code Generation Part 1 (Planning) complete in `aidlc-state.md`
 - [ ] Update the "Current Status" section
 - [ ] Prepare for transition to Code Generation
 
@@ -137,10 +142,10 @@ This stage generates code for each unit of work through two integrated parts:
         - **Greenfield**: List created files with paths (e.g., "• Created: `src/services/user-service.ts`")
         - List tests, documentation, deployment artifacts with paths
         - Keep factual, no workflow instructions
-     3. **Formatted Workflow Message** (mandatory): Always end with this exact format:
+     3. **Formatted Workflow Message** (mandatory): End with this structure, translating all user-facing labels and option fields to the conversation language:
 
 ```markdown
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
+> **📋 <u>**REVIEW REQUIRED:**</u>**
 > Please examine the generated code at:
 > - **Application Code**: `[actual-workspace-path]`
 > - **Documentation**: `aidlc-docs/construction/[unit-name]/code/`
@@ -151,13 +156,15 @@ This stage generates code for each unit of work through two integrated parts:
 >
 > **You may:**
 >
-> 🔧 **Request Changes** - Ask for modifications to the generated code based on your review  
-> ✅ **Continue to Next Stage** - Approve code generation and proceed to **[next-unit/Build & Test]**
+> 🔧 **Request Changes** — Behavior: keep Code Generation open, revise code or tests, and rerun required verification. Benefit: prevents known defects from moving downstream. Cost/risk: delays the next unit or Build and Test.
+> ✅ **Approve & Continue** — Behavior: accept the verified code snapshot, mark the stage complete after this reply, and proceed to **[next-unit/Build & Test]**. Benefit: advances only an explicitly reviewed implementation. Cost/risk: later changes may require regression testing across dependent units.
+>
+> **Recommendation:** Approve only when required tests and checks pass, no blocking review finding remains, and behavior matches the approved design; otherwise request changes.
 
 ---
 ```
 
-## Step 15: Wait for Explicit Approval
+## Step 15: Supervised-Mode Approval (skipped in autonomous mode)
 - Do not proceed until the user explicitly approves the generated code
 - Approval must be clear and unambiguous
 - If user requests changes, update the code and repeat the approval process
@@ -192,7 +199,7 @@ This stage generates code for each unit of work through two integrated parts:
 - Create explicit, numbered steps for all generation activities
 - Include story traceability in the plan
 - Document unit context and dependencies
-- Get explicit user approval before generation
+- Supervised mode: get explicit user approval before generation. Autonomous mode: no approval; the plan is recorded and executed
 
 ### Generation Phase Rules
 - **NO HARDCODED LOGIC**: Only execute what's written in the unit plan
@@ -208,17 +215,11 @@ When generating UI code (web, mobile, desktop), ensure elements are automation-f
 - Avoid dynamic or auto-generated IDs that change between renders
 - Keep `data-testid` values stable across code changes (only change when element purpose changes)
 
-### Wireframe Seeding Rules (prd-flow integration)
-When `requirements/screens/` exists (wireframe `*.jsx` + `*_description.md` ingested from a prd-flow working directory):
-- **Seed, don't regenerate**: use the wireframe JSX as the starting point for frontend components — preserve its screen structure, component decomposition, and layout instead of inventing a new UI
-- **Wire real logic**: replace wireframe mock data (`MOCK_*`) with real API/state integration per the unit design
-- **Honor the descriptions**: each `*_description.md` documents data binding, formulas, conditional display, validation, and state transitions per numbered component — implement them and map each `desc` prop location to a stable `data-testid` following the naming rules above (then remove the `desc` props from production code)
-- **Design system**: if `prd-flow/{slug}/design/design-system.md` exists, its §0 Hard Constraints and token values govern all frontend styling
-
 ## Completion Criteria
-- Complete unit code generation plan created and approved
+- Complete unit code generation plan created (approved in supervised mode)
 - All steps in unit code generation plan marked [x]
 - All unit stories implemented according to plan
-- All code and tests generated (tests will be executed in Build & Test phase)
+- All code and tests generated
 - Deployment artifacts generated
-- Complete unit ready for build and verification
+- **Autonomous mode**: the unit is complete only when every `doneWhen` command in `aidlc-docs/construction/{unit-name}/goal.json` exits as expected and the independent review has 0 Critical findings (`construction/autonomous-unit-loop.md` §3). The implementing agent's own completion claim is not evidence. `doneWhen` uses the targeted or package tier from `construction/test-execution.md`, never the full regression suite unless the unit changes a shared or core module
+- **Supervised mode**: tests run at the tiers in `construction/test-execution.md` (package tier at unit completion; full regression only at Build and Test / wave merge)

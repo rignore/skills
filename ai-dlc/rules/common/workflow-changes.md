@@ -4,6 +4,8 @@
 
 Users may request changes to the execution plan or stage execution during the workflow. This document provides guidance on handling these requests safely and effectively.
 
+**MANDATORY DECISION CONTRACT**: Every routing, restart, skip, depth, architecture, or approval choice in this file is presented in the active session under `question-format-guide.md`. Explain each option's behavior, benefit, cost/risk, affected artifacts, and rollback path; give an evidence-based recommendation; wait for an explicit response; then let the agent update Markdown and state. The quoted confirmation sentences below are scenario descriptions, not sufficient prompts and must not be copied as bare yes/no questions.
+
 ---
 
 ## Types of Mid-Workflow Changes
@@ -15,7 +17,7 @@ Users may request changes to the execution plan or stage execution during the wo
 **Example**: "Actually, I want to add user stories even though we skipped that stage"
 
 **Handling**:
-1. **Confirm Request**: "You want to add User Stories stage. This will create user stories and personas. Confirm?"
+1. **Session Decision**: Present adding the stage versus keeping it skipped, including new artifacts, dependencies, time, and downstream revalidation; recommend from current evidence
 2. **Check Dependencies**: Verify all prerequisite stages are complete
 3. **Update Execution Plan**: Add stage to `execution-plan.md` with rationale
 4. **Update State**: Mark stage as "PENDING" in `aidlc-state.md`
@@ -33,12 +35,12 @@ Users may request changes to the execution plan or stage execution during the wo
 
 **Scenario**: User wants to skip a stage that was planned to execute
 
-**Example**: "Let's skip the NFR Design stage for now"
+**Example**: "Let's skip the quality design for Non-Functional Requirements (NFR) for now"
 
 **Handling**:
-1. **Confirm Request**: "You want to skip NFR Design. This means no NFR patterns or logical components will be incorporated. Confirm?"
-2. **Warn About Impact**: Explain what will be missing and potential consequences
-3. **Get Explicit Confirmation**: User must explicitly confirm understanding of impact
+1. **Session Decision**: Present skip versus retain with missing quality patterns, dependencies, time, and downstream failure risk
+2. **Recommendation**: Recommend retaining the stage when an approved quality target needs design evidence; otherwise explain why skipping is safe
+3. **Wait**: User must explicitly choose after seeing the impact
 4. **Update Execution Plan**: Mark stage as "SKIPPED" with reason
 5. **Update State**: Mark stage as "SKIPPED" in `aidlc-state.md`
 6. **Adjust Later Stages**: Note that later stages may need manual setup
@@ -58,10 +60,8 @@ Users may request changes to the execution plan or stage execution during the wo
 **Example**: "I don't like these user stories. Can we start over?"
 
 **Handling**:
-1. **Understand Concern**: "What specifically would you like to change about the stories?"
-2. **Offer Options**:
-   - **Option A**: Modify existing artifacts (faster, preserves some work)
-   - **Option B**: Complete restart (clean slate, more time)
+1. **Understand Concern**: Ask the smallest chat question needed to identify the incorrect behavior or artifact
+2. **Session Decision**: Present modify-in-place versus restart-from-archive with behavior, preserved work, reapproval scope, time, and rollback; recommend the smallest safe correction
 3. **If Restart Chosen**:
    - Archive existing artifacts: `{artifact}.backup.{timestamp}`
    - Reset stage checkboxes in plan file
@@ -85,8 +85,8 @@ Users may request changes to the execution plan or stage execution during the wo
 
 **Handling**:
 1. **Assess Impact**: Identify all stages that depend on the stage to be restarted
-2. **Warn User**: "Restarting Application Design will require redoing: Units Planning, Units Generation, per-unit design (all units), Code Generation. Confirm?"
-3. **Get Explicit Confirmation**: User must understand full impact
+2. **Session Decision**: Present modify versus restart with the exact dependent stages, rework, approval invalidation, and rollback path
+3. **Wait**: User must explicitly choose after seeing the full impact
 4. **If Confirmed**:
    - Archive all affected artifacts
    - Reset all affected stages in `aidlc-state.md`
@@ -110,7 +110,7 @@ Users may request changes to the execution plan or stage execution during the wo
 **Example**: "Let's do a comprehensive requirements analysis instead of standard"
 
 **Handling**:
-1. **Confirm Request**: "You want to change Requirements Analysis from Standard to Comprehensive depth. This will be more thorough but take longer. Confirm?"
+1. **Session Decision**: Present the current and requested depth in plain language with added analysis, expected quality benefit, time/token cost, and a recommendation
 2. **Update Execution Plan**: Change depth level in `workflow-planning.md`
 3. **Adjust Approach**: Follow comprehensive depth guidelines for the stage
 4. **Update Estimates**: Inform user of new timeline estimate
@@ -140,7 +140,7 @@ Users may request changes to the execution plan or stage execution during the wo
 1. **Detect Existing Project**: Check for `aidlc-state.md`
 2. **Load Context**: Read all artifacts from completed stages
 3. **Show Status**: Display current stage and next step
-4. **Offer Options**: Continue where left off or review previous work
+4. **Offer Options**: Use the explained resume choices from `session-continuity.md` and wait in chat
 5. **Log Resume**: Document resume point in `audit.md`
 
 ---
@@ -153,14 +153,14 @@ Users may request changes to the execution plan or stage execution during the wo
 
 **Handling**:
 1. **Assess Current Progress**: Determine how far into workflow
-2. **Explain Impact**: 
+2. **Explain Impact**:
    - If before Units Planning: Minimal impact, just update decision
    - If after Units Planning: Must redo Units Planning, Units Generation, all per-unit design
    - If after Code Generation: Significant rework required
 3. **Recommend Approach**:
    - Early in workflow: Restart from Application Design stage
    - Late in workflow: Consider if modification is feasible vs. restart
-4. **Get Confirmation**: User must understand full scope of change
+4. **Session Decision**: Present modify versus restart with behavior, migration, rework, time, rollback, and a recommendation; wait for an explicit choice
 5. **Execute Change**: Follow restart procedures for affected stages
 
 **Considerations**:
@@ -182,12 +182,13 @@ Users may request changes to the execution plan or stage execution during the wo
    - Adding unit: Need to do full design and code for new unit
    - Removing unit: Need to redistribute functionality to other units
    - Splitting unit: Need to redo design and code for both resulting units
-3. **Update Unit Artifacts**:
+3. **Session Decision**: Present the viable unit-boundary options with ownership, dependency, migration, rework, and rollback consequences; wait for an explicit choice
+4. **Update Unit Artifacts**:
    - Modify `unit-of-work.md`
    - Update `unit-of-work-dependency.md`
    - Revise `unit-of-work-story-map.md`
-4. **Reset Affected Units**: Mark affected units as needing redesign
-5. **Execute Changes**: Follow normal unit design and code process for affected units
+5. **Reset Affected Units**: Mark affected units as needing redesign
+6. **Execute Changes**: Follow normal unit design and code process for affected units
 
 **Considerations**:
 - Affects all downstream stages for those units
@@ -200,11 +201,11 @@ Users may request changes to the execution plan or stage execution during the wo
 
 ### Before Making Changes
 
-1. **Understand the Request**: Ask clarifying questions about what user wants to change and why
+1. **Understand the Request**: Inspect evidence, then ask only the smallest user-owned decision needed to define the change
 2. **Assess Impact**: Identify all affected stages, artifacts, and dependencies
 3. **Explain Consequences**: Clearly communicate what will need to be redone and timeline impact
 4. **Offer Alternatives**: Sometimes modification is better than restart
-5. **Get Explicit Confirmation**: User must understand and accept the impact
+5. **Get Explicit Decision**: Present explained options and recommendation in chat; do not use a bare confirmation
 
 ### During Changes
 
@@ -219,7 +220,7 @@ Users may request changes to the execution plan or stage execution during the wo
 1. **Verify Consistency**: Check that all artifacts are aligned with changes
 2. **Update Documentation**: Ensure all references are updated
 3. **Log Completely**: Document full change history in `audit.md`
-4. **Confirm with User**: Verify changes meet user's expectations
+4. **Approval Gate**: Present explained Request Changes / Approve options and wait; the agent records the result
 5. **Resume Workflow**: Continue with normal execution from new state
 
 ---
@@ -244,12 +245,12 @@ User requests change
     |   └─ No: Go to next question
     |
     ├─ Is it skipping a planned stage?
-    |   ├─ Yes: Warn about impact, get confirmation, skip
+    |   ├─ Yes: Present explained retain/skip options, wait for explicit choice
     |   └─ No: Go to next question
     |
     └─ Is it changing depth level?
         ├─ Yes: Update plan, adjust approach
-        └─ No: Clarify request with user
+        └─ No: Ask the smallest source-grounded decision in chat
 ```
 
 ---
@@ -275,7 +276,7 @@ User requests change
 
 ## Best Practices
 
-1. **Always Confirm**: Never make destructive changes without explicit user confirmation
+1. **Always Use an Explained Decision Gate**: Never make destructive changes without an explicit session choice after behavior, impact, rollback, and recommendation are shown
 2. **Explain Impact**: Users need to understand consequences before deciding
 3. **Offer Options**: Sometimes there are multiple ways to handle a change
 4. **Archive First**: Always backup before making destructive changes

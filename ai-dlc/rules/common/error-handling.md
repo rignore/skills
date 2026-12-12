@@ -9,6 +9,18 @@
 4. **Offer solutions**: Provide clear steps to resolve or work around the error
 5. **Document**: Log the error and resolution in `audit.md`
 
+### Decision Authority Applies to Every "Do Not Proceed" (2026-10-17)
+
+Classify each error's cause with `decision-authority.md` before stopping:
+
+- **A cause** (scope, product rule, exposed contract meaning or callers, security/secrets, cost/payment/terms, irreversible operation, side effect outside the workspace, plan breakdown): the "Do Not Proceed" clause holds. In INCEPTION, ask in chat. In autonomous CONSTRUCTION, set the affected unit `blocked`, write `blocked-report.md`, continue with other units, and raise the item at the next batched A question or the W3 gate.
+- **B cause** (technical detail with evidence available): decide it, record a ruling in `aidlc-docs/construction/{unit-name}/rulings.md`, and continue. Do not stop.
+- **D cause** (repeated failure, round or time budget exhausted, tool limit): do not ask. Follow `construction/autonomous-unit-loop.md` §4–§5 (research note, then blocked report when the budget is used up).
+
+Clauses below marked **[A]** keep their stop; clauses marked **[B → ruling]** or **[D → blocked report]** follow the rule above in autonomous CONSTRUCTION.
+
+Whenever recovery needs a user choice, use `question-format-guide.md` in the active session: explain each option's behavior, benefit, cost/risk, and recommendation; wait for an explicit response; then let the agent update files and state. A bare confirmation question or instruction to edit a recovery file is not sufficient.
+
 ### Error Severity Levels
 
 **Critical**: Workflow cannot continue
@@ -42,42 +54,42 @@
 
 **Error**: Existing `aidlc-state.md` is corrupted
 - **Cause**: Manual editing, incomplete previous run
-- **Solution**: Ask user if they want to start fresh or attempt recovery
+- **Solution**: Present source-backed recovery versus fresh-state options in chat, including preserved data, reapproval work, and rollback consequences
 - **Recovery**: Create backup, start new state file
 
 **Error**: Cannot determine required stages
 - **Cause**: Insufficient information from user
-- **Solution**: Ask clarifying questions about intent and scope
-- **Workaround**: Default to comprehensive execution plan
+- **Solution**: Present the smallest scope decision in the active session using `question-format-guide.md`, explain what each stage changes, and record the user's choice
+- **Do Not Proceed [A]**: Never default to a comprehensive plan when stage selection materially changes scope, time, or approval gates
 
 ### Requirements Analysis Errors
 
 **Error**: User provides contradictory requirements
 - **Cause**: Unclear understanding, changing needs
 - **Solution**: Create follow-up questions to resolve contradictions
-- **Do Not Proceed**: Until contradictions are resolved
+- **Do Not Proceed [A]**: Until contradictions are resolved
 
 **Error**: Requirements document cannot be converted
 - **Cause**: Unsupported format, corrupted file
-- **Solution**: Ask user to provide requirements in supported format
-- **Workaround**: Work with user's verbal description
+- **Solution**: Explain the supported source-path, pasted-content, and agent-transcription routes in chat; recommend the route that preserves the most authoritative detail
+- **Workaround**: Receive the verbal description in chat and let the agent write the Markdown; do not ask the user to edit it
 
-**Error**: Incomplete answers to verification questions
-- **Cause**: User skipped questions, unclear what to answer
-- **Solution**: Highlight unanswered questions, provide examples
-- **Do Not Proceed**: Until all required questions are answered
+**Error**: Incomplete session decisions
+- **Cause**: The user skipped a material choice or the response is ambiguous
+- **Solution**: Explain the unresolved behavior and present the smallest source-grounded follow-up in chat using `question-format-guide.md`
+- **Do Not Proceed [A]**: Until all required decisions are explicit, validated, and recorded by the agent
 
 ### User Stories Errors
 
 **Error**: Cannot map requirements to stories
 - **Cause**: Requirements too vague, missing functional details
-- **Solution**: Return to Requirements Analysis for clarification
-- **Workaround**: Create stories based on available information, mark as incomplete
+- **Solution**: Reopen Requirements Analysis, present the missing product decision in chat, and record the result before remapping
+- **Do Not Proceed [A]**: Do not create incomplete stories from an unresolved product requirement
 
 **Error**: User provides ambiguous story planning answers
 - **Cause**: Unclear options, complex decision
-- **Solution**: Add follow-up questions with specific examples
-- **Do Not Proceed**: Until ambiguities are resolved
+- **Solution**: Ask the smallest follow-up in chat with specific source-grounded consequences
+- **Do Not Proceed [A]**: Until ambiguities are resolved
 
 **Error**: Story generation plan has uncompleted steps
 - **Cause**: Execution interrupted, steps skipped
@@ -89,12 +101,12 @@
 **Error**: Architectural decision is unclear or contradictory
 - **Cause**: Ambiguous answers, conflicting requirements
 - **Solution**: Add follow-up questions to clarify decision
-- **Do Not Proceed**: Until decision is clear and documented
+- **Do Not Proceed [A]**: Until decision is clear and documented
 
 **Error**: Cannot determine number of services/units
 - **Cause**: Insufficient information about boundaries
-- **Solution**: Ask specific questions about deployment, team structure, scaling
-- **Workaround**: Default to monolith, allow change later
+- **Solution**: Present a source-grounded architecture decision in the active session, explaining deployment, ownership, scaling, migration, and rollback consequences
+- **Do Not Proceed [A]**: Never default to a monolith or distributed architecture when the service boundary is unresolved
 
 ### Design Errors
 
@@ -110,44 +122,44 @@
 
 **Error**: Cannot generate design artifacts
 - **Cause**: Missing unit information, unclear requirements
-- **Solution**: Return to Units Planning to clarify unit definition
-- **Workaround**: Generate partial design, mark gaps
+- **Solution**: If the gap is a product, scope, or architecture decision **[A]**, reopen the owning Requirements, Application Design, or Units Generation gate and resolve it in chat (autonomous CONSTRUCTION: block the unit with a report). If the gap is a technical detail derivable from the spec, code, or contracts **[B → ruling]**, decide it and record a ruling
+- **Do Not Proceed**: Do not generate a partial design whose material A gaps are unresolved
 
-### NFR Implementation Errors
+### Non-Functional Requirements (NFR) Implementation Errors
 
 **Error**: Technology stack choices are incompatible
 - **Cause**: Conflicting requirements, platform limitations
-- **Solution**: Highlight incompatibilities, ask user to choose
-- **Do Not Proceed**: Until compatible choices are made
+- **Solution [B → ruling]**: Choose the source-supported compatible alternative and record a ruling with the alternatives considered. If the only compatible choice adds cost, a new vendor or license, or changes the security posture **[A]**, present the alternatives in chat (autonomous CONSTRUCTION: block the unit with a report)
+- **Do Not Proceed**: Until a compatible choice is made and recorded
 
 **Error**: Organizational constraints cannot be met
 - **Cause**: Network restrictions, security policies
-- **Solution**: Document constraints, ask user for workarounds
-- **Escalation**: May require human intervention for setup
+- **Solution**: Document the constraint, exhaust safe in-scope alternatives, then present any remaining authority or scope decision in chat with operational consequences
+- **Escalation [A]**: May require human intervention for setup. In autonomous CONSTRUCTION, block the affected unit with a report and continue other units
 
 **Error**: NFR implementation step requires human action
 - **Cause**: AI cannot perform certain tasks (network config, credentials)
-- **Solution**: Clearly mark as **HUMAN TASK**, provide instructions
-- **Wait**: For user confirmation before proceeding
+- **Solution**: Clearly mark it as a human-owned action, explain what state changes and what evidence proves completion, and provide safe instructions
+- **Wait [A]**: For explicit completion evidence or a separately explained scope decision; do not infer confirmation. In autonomous CONSTRUCTION, the waiting is per unit: block that unit with a report naming the human action and continue other units
 
 ### Code Generation Planning Errors
 
 **Error**: Code generation plan is incomplete
 - **Cause**: Missing design artifacts, unclear requirements
-- **Solution**: Return to Design stage to complete artifacts
-- **Recovery**: Generate plan with available information, mark gaps
+- **Solution**: Return to the owning design stage. **[A]** gaps are resolved in chat (autonomous CONSTRUCTION: block the unit). **[B → ruling]** gaps are completed from the design, spec, and contracts and recorded as rulings; in supervised mode complete the design stage's approval gate
+- **Do Not Proceed**: Do not generate a code plan with unresolved material A gaps
 
 **Error**: Unit dependencies not satisfied
 - **Cause**: Dependent units not yet generated
 - **Solution**: Reorder generation sequence to respect dependencies
-- **Workaround**: Generate with stub dependencies, integrate later
+- **Decision Gate**: If a stub changes an interface's meaning or callers, or an ownership boundary **[A]**, explain those consequences in chat and obtain an explicit decision before using it (autonomous CONSTRUCTION: block the unit). A stub that only adds optional fields or fixes exact error shapes is **[B → ruling]** per `decision-authority.md` §5
 
 ### Code Generation Errors (Part 2: Code Generation)
 
 **Error**: Cannot generate code for a step
 - **Cause**: Insufficient design information, unclear requirements
-- **Solution**: Skip step, document as incomplete, continue
-- **Recovery**: Return to step after gathering more information
+- **Solution**: If the missing information is an A item, stop the unit and resolve it in chat (autonomous CONSTRUCTION: block the unit with a report). If it is a technical detail **[B → ruling]**, decide it from the design and record a ruling
+- **Do Not Proceed**: Do not skip a required implementation step and continue as though the unit were complete
 
 **Error**: Generated code has syntax errors
 - **Cause**: Template issues, language-specific problems
@@ -156,20 +168,20 @@
 
 **Error**: Test generation fails
 - **Cause**: Complex logic, missing test framework setup
-- **Solution**: Generate basic test structure, mark for manual completion
-- **Workaround**: Proceed without tests, add in Operations phase
+- **Solution [B → ruling]**: Diagnose the missing test contract or framework, choose the tool from project evidence, record a ruling, and keep the unit open. Repeated failure **[D → blocked report]** follows the round and budget rules
+- **Do Not Proceed**: Do not mark the unit done, delete or skip required tests, or defer them to Operations. Waiving a required test is an A decision taken only at a user gate
 
 ### Operations Errors
 
 **Error**: Cannot determine build tool
 - **Cause**: Unusual project structure, multiple build systems
-- **Solution**: Ask user to specify build tool and commands
-- **Workaround**: Provide generic instructions, user adapts
+- **Solution [B → ruling]**: Choose among the discovered build-tool candidates from project evidence (existing scripts, lockfiles, CI) and record a ruling with the actual commands. Ask in chat only if no candidate is supported by evidence and the choice adds cost or a new vendor **[A]**
+- **Do Not Proceed**: Do not substitute generic instructions for an unresolved build contract
 
 **Error**: Deployment target is unclear
 - **Cause**: Multiple environments, complex infrastructure
-- **Solution**: Ask user to specify deployment targets and methods
-- **Workaround**: Provide instructions for common platforms
+- **Solution**: Present the source-supported deployment targets in chat with security, operational, migration, and cost consequences
+- **Do Not Proceed [A]**: Do not choose a common platform or write deployment instructions until the target is explicitly resolved
 
 ## Recovery Procedures
 
@@ -190,10 +202,10 @@
 
 **Recovery Steps**:
 1. Create backup: `aidlc-state.md.backup`
-2. Ask user which stage they're actually on
-3. Regenerate state file from scratch
-4. Mark completed stages based on existing artifacts
-5. Resume from current stage
+2. Reconstruct candidate progress from artifacts plus explicit approval records in `audit.md`
+3. Mark a stage complete only when the exact artifact version has approval evidence; mark artifact-only stages `AWAITING_APPROVAL`
+4. If the current stage is still ambiguous, present the candidate states and consequences in chat using `question-format-guide.md`; the agent writes the selected recovery state
+5. Resume from the first unresolved decision or approval gate
 
 ### Missing Artifacts
 
@@ -203,7 +215,7 @@
 1. Identify which artifacts are missing
 2. Determine if they can be regenerated
 3. If yes: Return to that stage, regenerate artifacts
-4. If no: Ask user to provide information manually
+4. If no: Request the missing information in chat and let the agent recreate the artifact
 5. Document the gap in `audit.md`
 
 ### User Wants to Restart Stage
@@ -211,8 +223,8 @@
 **Scenario**: User is unhappy with stage results and wants to redo
 
 **Recovery Steps**:
-1. Confirm user wants to restart (data will be lost)
-2. Archive existing artifacts: `{artifact}.backup`
+1. Present revise-in-place versus restart-from-archive in chat, explaining rework, downstream invalidation, and recovery; do not use a bare confirmation
+2. After an explicit restart choice, archive existing artifacts as `{artifact}.backup` before any reset
 3. Reset stage status in `aidlc-state.md`
 4. Clear stage checkboxes in plan files
 5. Re-execute stage from beginning
@@ -222,7 +234,7 @@
 **Scenario**: User wants to skip a stage that was planned
 
 **Recovery Steps**:
-1. Confirm user understands implications
+1. Present skip versus retain in chat with dependency, quality, time, and downstream revalidation consequences and an evidence-based recommendation
 2. Document skip reason in `audit.md`
 3. Mark stage as "SKIPPED" in `aidlc-state.md`
 4. Proceed to next stage
@@ -238,11 +250,13 @@
 - Technical constraints AI cannot resolve
 - Decisions requiring business judgment
 
-**After Attempting Resolution**:
+**After Attempting Resolution** (INCEPTION and supervised mode):
 - Repeated errors in same step
 - Complex technical issues
 - Unusual project structures
 - Integration with external systems
+
+In autonomous CONSTRUCTION, repeated errors and complex technical issues are **[D → blocked report]**: write a research note after each failed round and a `blocked-report.md` when the budget is used up, without asking. Integration with an external system is asked only when it is an A item (side effect outside the workspace, cost, secrets).
 
 ### When to Suggest Starting Over
 
@@ -255,11 +269,11 @@
 - Artifacts are inconsistent across phases
 
 **Before Starting Over**:
-1. Archive all existing work
-2. Document lessons learned
-3. Identify what to preserve
-4. Get user confirmation
-5. Create new execution plan
+1. Identify what must be preserved and what would be invalidated
+2. Present fresh-start versus recovery options in chat with data preservation, reapproval, time, and rollback consequences; wait for an explicit choice
+3. Only after an explicit fresh-start choice, archive all existing work before resetting state
+4. Document lessons learned
+5. Create a new execution plan and approval gate
 
 ## Session Resumption Errors
 
@@ -267,10 +281,10 @@
 
 **Error**: Required artifacts from previous stages are missing
 - **Cause**: Files deleted, moved, or never created
-- **Solution**: 
+- **Solution**:
   1. Identify which stage created the missing artifacts
   2. Check if stage was marked complete in aidlc-state.md
-  3. If marked complete but artifacts missing: Regenerate that stage
+  3. If marked complete but artifacts are missing: regenerate that stage, mark it `AWAITING_APPROVAL`, and require approval of the regenerated version (INCEPTION and supervised mode). In autonomous CONSTRUCTION, regenerate the unit artifacts and re-run the unit's `doneWhen` checks and review instead; `unit-state.json` and the check results are the evidence
   4. If not marked complete: Resume from that stage
 - **Recovery**: Return to the stage that creates missing artifacts and re-execute
 
@@ -279,7 +293,7 @@
 - **Solution**:
   1. Create backup of corrupted file
   2. Attempt to regenerate from stage that creates it
-  3. If cannot regenerate: Ask user for information to recreate
+  3. If cannot regenerate: request the missing information in chat and let the agent recreate the file
 - **Recovery**: Re-execute the stage that creates the artifact
 
 ### Inconsistent State During Resumption
@@ -296,15 +310,16 @@
 - **Cause**: Artifact generation succeeded but state update failed
 - **Solution**:
   1. Verify artifacts are complete and valid
-  2. Update aidlc-state.md to mark stage complete
-  3. Proceed to next stage
-- **Recovery**: Update state file to reflect actual completion
+  2. Verify that `audit.md` contains the explicit approval for this exact artifact version
+  3. If approval evidence exists, update aidlc-state.md to mark the stage complete
+  4. If approval evidence is absent, set or retain `AWAITING_APPROVAL`, present the explained approval gate in chat, and stop
+- **Recovery**: Artifact existence alone never proves approval or authorizes the next stage. In autonomous CONSTRUCTION the evidence is the approved autonomy contract plus passing `doneWhen` results and a review with 0 Critical for the exact commit, not a per-stage approval
 
 **Error**: Multiple stages marked as "current" in aidlc-state.md
 - **Cause**: State file corruption, manual editing
 - **Solution**:
   1. Review artifacts to determine actual progress
-  2. Ask user which stage they're actually on
+  2. If approval evidence cannot disambiguate progress, present the candidate stages and resume consequences in chat
   3. Correct aidlc-state.md to show single current stage
 - **Recovery**: Rebuild state file based on existing artifacts
 
@@ -315,14 +330,14 @@
 - **Solution**:
   1. List which artifacts are needed for current stage
   2. Check which ones are missing or corrupted
-  3. Regenerate missing artifacts or ask user for information
+  3. Regenerate missing artifacts or request the missing information in chat so the agent can recreate them
 - **Recovery**: Complete prerequisite stages before resuming current stage
 
 **Error**: Loaded artifacts contain contradictory information
 - **Cause**: Manual editing, multiple people working, incomplete updates
 - **Solution**:
-  1. Identify contradictions and present to user
-  2. Ask user which information is correct
+  1. Identify contradictions and their authoritative sources
+  2. Present only the unresolved source-of-truth decision in chat with downstream consequences and a recommendation
   3. Update artifacts to resolve contradictions
 - **Recovery**: Reconcile contradictions before proceeding
 

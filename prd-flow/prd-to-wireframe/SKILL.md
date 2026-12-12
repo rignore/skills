@@ -1,6 +1,6 @@
 ---
 name: prd-to-wireframe
-description: Discovery 산출물(prd-builder-discovery 작업 디렉토리)을 입력으로 받아 React 와이어프레임 코드를 자동 생성하는 스킬. 페르소나·V1 범위·Epic의 포함 범위를 분석해 화면 목록을 도출하고, 화면별 React JSX 코드를 작성한다. 프로젝트 전용 디자인 시스템(design/design-system.md)이 없으면 design-system-builder를 호출해 생성하고, 있으면 로드해 화면 생성 기준으로 사용한다. 사용자가 "PRD에서 와이어프레임 만들어", "PRD로 프로토타입 만들어", "와이어프레임 생성", "React 화면 만들어", "PRD to wireframe", "prd-to-wireframe", "화면 자동 생성", "프로토타입 자동 생성", "Discovery 끝났으니 와이어프레임", "Phase 2 진행"과 같은 키워드를 언급하거나, prd-builder-discovery의 Gate 2 통과 후 자동 핸드오프로 호출될 때 사용한다. 자동 핸드오프와 사용자 명시 호출 둘 다 지원하며, 명시 호출 시 사용자가 작업 디렉토리 경로만 지정하면 된다.
+description: Discovery 산출물과 task-success-map.json을 입력으로 받아 React 와이어프레임을 자동 생성하는 스킬. V1 과업의 진입 조건·필요 정보·판단·행동·feedback·결과·오류 복구를 화면·interaction·content에 양방향 매핑하고, general-ux-writing의 Content Gate로 사용자 표시 정보와 내부 명세를 분리한 뒤 React JSX를 작성한다. 화면을 뽑기 전에 유저 스토리를 리스트업하고 스토리별 유저 저니맵으로 유저 플로우를 정리해 확인받는다. 화면별 정보 구조·데이터 출처는 한 화면씩 사용자 컨펌을 받으며 확정한다. 요청하면 실제 문구와 의미 색만 남긴 무채색 와이어프레임 모드로도 만든다. 사용자가 "PRD에서 와이어프레임 만들어", "PRD로 프로토타입 만들어", "와이어프레임 생성", "React 화면 만들어", "화면 자동 생성", "프로토타입 자동 생성", "Discovery 끝났으니 와이어프레임", "Phase 2 진행"을 요청하거나 prd-builder-discovery에서 자동 핸드오프될 때 사용한다.
 ---
 
 # PRD to Wireframe
@@ -10,11 +10,16 @@ description: Discovery 산출물(prd-builder-discovery 작업 디렉토리)을 �
 ## 핵심 원칙
 
 1. **작업 디렉토리 기반**: Notion URL이나 PDF가 아닌 `./prd-flow/{feature-slug}/` 디렉토리의 다중 파일을 입력으로 받는다
-2. **V1 범위만 생성**: `gate1.5/06-solution-scope.md`의 V1 항목만 와이어프레임으로 만든다. V2·범위 외는 placeholder 또는 제외
-3. **프로젝트 전용 디자인 시스템이 SoT**: 고정된 회사 디자인 시스템 대신, `design-system-builder`가 생성한 `design/design-system.md`가 이 프로젝트의 디자인 기준이다. 없으면 Phase 0에서 생성하고, 있으면 로드한다
+2. **V1 범위만 생성**: `gate1.5/06-solution-scope.md`의 V1 항목만 와이어프레임으로 만든다. V2·범위 외는 UI placeholder를 만들지 말고 제외·backlog 처리한다
+3. **프로젝트 디자인 우선**. 기존 규칙이 없으면 `design-system-builder`로 생성한다.
 4. **자동·수동 진입 둘 다 지원**: Discovery에서 핸드오프되거나, 사용자가 직접 호출하거나 동일하게 동작
 5. **inspection-mode 연계 형식**: 산출물은 inspection-mode가 `desc` prop을 주입할 수 있는 React 컴포넌트 구조로 작성
 6. **1렌더단위 = 1파일**: 모달·다이얼로그·오버레이 등 독립적으로 열리는 뷰는 화면 컴포넌트 안에 인라인 정의하지 않고 별도 파일로 분리해 `import`한다. 후속 파이프라인(figma sync의 routes.json 화면-파일 매핑, wireframe-description의 컴포넌트 단위 명세)이 **파일 단위**로 동작하므로, 인라인 정의는 동기화·명세 대상에서 누락된다
+7. **Content firewall**: raw PRD·정책·제약에서 UI 문자열을 직접 생성하지 않는다. 모든 후보를 content map에서 분류하고 `VISIBLE_*`·`A11Y_ONLY`만 production UI에 사용한다
+8. **Task contract first**: 기능 coverage와 별도로 모든 required task requirement를 content map 또는 manifest에 연결한다
+9. **상태·권한은 화면 동작으로 증명**: 예외 데이터의 안내 문구나 fixture 선언만으로 구현 완료로 보지 않는다. 역할·소유자·수신자·세션 상태에 따라 실제 메뉴, 조회 결과, 민감 정보, 입력 필드, 진행·제출 버튼이 올바르게 숨김 또는 비활성화되고 상태 전이 결과가 화면에 남아야 한다
+10. **공통 설계 정책으로 판단**: [공통 인터페이스 설계 정책](../shared/references/interface-design/index.md)을 적용한다. 화면별 선택과 검증은 `wireframe/design-policy-review.md`에 기록하고 `inspection-mode`가 같은 기록을 이어 읽는다. 기존 디자인 시스템의 시각 토큰과 업무 규칙은 공통 정책의 우선순위에 따라 대조한다.
+11. **특정 시나리오에 맞춘 화면을 만들지 않는다(2026-10-23 사용자 지시)**: 화면은 그 화면이 받는 데이터의 모든 유형을 담는 범용 구조로 설계한다. 특정 프로젝트·고객사·예시 이벤트의 항목(예: 「운전상태」, 「Igr」, 「열화상」)을 화면 구조나 고정 행으로 박지 않고, 데이터 모델의 필드에서 행·영역·라벨을 만든다. 예시 데이터는 고정 데이터(fixture)에만 둔다. 상세 절차는 Phase 1.7 「범용성 점검」.
 
 ## 트리거 조건
 
@@ -33,81 +38,121 @@ description: Discovery 산출물(prd-builder-discovery 작업 디렉토리)을 �
 ```
 prd-to-wireframe 호출
   working_dir: ./prd-flow/{feature-slug}/
+  context: general  (명시적으로 전달, 자동 감지 안 함)
   handoff_from: prd-builder-discovery
 ```
 
-이 모드에서는 추가 사용자 확인 없이 곧장 Phase 0 컨텍스트 적재에 들어간다 (단, `design/design-system.md`가 없어 design-system-builder가 새로 생성해야 하면 그 스킬의 방향 컨펌 1회는 발생한다).
+전달된 프로젝트 설정을 읽는다. 미지정 시 general을 사용한다.
 
 ### Mode 2 · Manual Trigger (사용자 명시 호출)
 
-사용자가 직접 호출. 진입 시 **작업 디렉토리 경로**(`./prd-flow/{feature-slug}/`)만 확인한다 (없으면 사용자가 입력). 확인 후 곧장 Phase 0 진입.
+사용자가 직접 호출. 진입 시 다음 2가지 확인:
+
+1. **작업 디렉토리 경로**: `./prd-flow/{feature-slug}/` (없으면 사용자가 입력)
+2. 기존 디자인 문서와 사용자 과업을 확인한다.
 
 ## 작업 디렉토리 입력 파일
 
 | 파일 | 용도 |
 |---|---|
-| `context.json` | 프로젝트 메타 (feature_slug, design_system 경로, ux_writing_skill 등) |
 | `gate1/01-problem.md` | 화면별 핵심 사용자 흐름 파악 |
+| `task-success-map.json` | V1 과업 성공 조건과 requirement ID |
 | `gate1/03-personas.md` | 화면별 메인 사용자 매핑 |
 | `gate1.5/06-solution-scope.md` | V1에 포함될 화면·기능 범위 |
-| `auto-backward/07-epics.md` | V1 Epic의 목적·포함 범위·완료 상태 확인 |
+| `auto-backward/07-epics.md` | 각 화면의 Epic 범위와 완료 결과 도출 |
 | `auto-backward/08-ai-agent-spec.md` (있을 때) | AI 호출이 UI에 노출되는 영역 표시 |
 | `auto-backward/09-priorities.md` | P0 화면 우선 생성 → P1 → P2 순 |
-| `research/domain-*.md` (있을 때) | 도메인 리서치 캐시 — 화면 정보 설계의 정합성 참고 근거 (단정 금지, 출처 병기) |
 
 ## 워크플로우
 
 ### Phase 0 — 컨텍스트 적재
 
-1. **context.json Read**: 작업 디렉토리의 `context.json`을 읽어 프로젝트 메타를 확인한다.
+> **역할 분담 모드 확인(2026-10-22).** 작업 디렉토리 `context.json`의 `planning_mode`가 `split_roles`면 이 스킬은 기본 흐름에 없다. 와이어프레임은 디자이너가 Figma로 쓰고 디스크립션은 만들지 않는다([`shared/references/planning-modes.md`](../shared/references/planning-modes.md)). 이 경우 실행하지 말고 사용자에게 그 사실을 알린다. 사용자가 이 모드에서도 실행하라고 명시하면(예: 기획자 개인 검토용 시안) 진행하되, 산출물을 디자이너·개발자의 기준 문서로 공유하지 않는다고 함께 알린다.
 
-```json
-{
-  "feature_slug": "...",
-  "research_dir": "research/",
-  "design_system": "design/design-system.md",
-  "ux_writing_skill": "general-ux-writing",
-  "notion_upload": false,
-  "created_at": "..."
-}
-```
 
-2. **디자인 시스템 확인·생성·로드**: `prd-flow/{feature-slug}/design/design-system.md` 존재 여부를 확인한다.
-   - **없으면**: `design-system-builder` 스킬을 호출해 생성한다. 이 스킬은 페르소나·문제 정의·기능 요구사항에서 디자인 니즈를 도출하고, 레퍼런스를 웹 리서치(3~5회)한 뒤, **사용자 방향 컨펌 1회**를 거쳐 `design/design-system.md` + `design-references.md`를 생성한다.
-   - **있으면**: 그대로 로드한다. `design/design-references.md`가 있으면 함께 참조.
-3. **UX writing 적재**: `general-ux-writing/SKILL.md` + `general-ux-writing/references/ux-writing.md` (7개 섹션 보편 UX writing 가이드).
-4. **Hard Constraints 격상**: 로드한 design-system.md의 **§0 Hard Constraints 블록**을 화면 생성의 시스템 제약(작업 컨텍스트 최상위 규칙)으로 격상한다. 이후 모든 Phase의 생성·검증이 이 블록을 기준으로 동작한다.
-5. **워크플로우 입력 파일 Read**: 위 표의 Discovery 산출물을 모두 읽는다 (`research/domain-*.md`는 있을 때만).
+공통 입력으로 [인터페이스 정책 정본](../shared/references/interface-design/index.md)과 [화면별 적용 계약](../shared/references/interface-design/review-contract.md)을 읽는다. [정책 목록](../shared/references/interface-design/policies.md)에서 현재 화면에 해당하는 규칙을 선택한다. 기존 `wireframe/design-policy-review.md`가 있으면 기록한 버전과 프로젝트 예외를 먼저 확인한다. 외부 문서를 매번 전부 적재하지 않고 근거 갱신이나 미지원 패턴 조사 때 필요한 출처만 읽는다.
+
+1. 작업 디렉토리 입력 파일과 `task-success-map.json`을 모두 Read
+   - `prd-builder-discovery/references/task-success-contract.md`로 schema와 변경 책임을 확인한다.
+   - task map이 없으면 화면 생성을 시작하지 않고 Discovery로 역전파한다.
+   - `prd-builder-discovery/scripts/validate_task_success_map.py`를 실행하고 오류가 있으면 중단한다.
+2. **컨텍스트 분기에 따라 디자인·라이팅 스킬 적재**:
+
+| 적재 대상 | 경로 |
+|---|---|
+| `design-system-builder/SKILL.md` | `design/design-system.md`가 없으면 생성하고 있으면 그대로 읽는다. 이 문서의 Hard Constraints가 Phase 4 Lint 기준이다. |
+| [UI UX Pro Max](../../ui-ux-pro-max/SKILL.md) |  디자인 후보는 builder가 검색하므로 반복하지 않는다. 화면 설계 시 차트가 있으면 `--domain chart`, 상호작용이나 접근성 판단이 필요하면 `--domain ux`로 조회한다. 기술별 구현 문제는 `--stack`으로 따로 검색한다. 확정된 디자인과 과업 요구사항을 우선한다. 검색이 불가능해도 기존 자료와 검증 절차를 유지한다. |
+| `design/DESIGN.{사이트}.md` | 기존 프로젝트나 실서비스를 참고한 경우에만 함께 읽는다. |
+| `minimalist-ui`, `redesign-existing-projects` (taste-skill) | 제품 화면의 절제 규칙과 점검 목록. 랜딩·소개 페이지만 `design-taste-frontend`를 쓴다 |
+| `general-ux-writing/SKILL.md` | Content Design workflow + content map contract |
+| `general-ux-writing/references/content-visibility-policy.md` | 표시·내부 명세·프로토타입 전용 분류 |
+| `general-ux-writing/references/ux-writing.md` | UI 문구 규칙 |
+| `general-ux-writing/references/evaluation-rubric.md` | Content Lint + 의미 검토 |
+
+`design/design-principles.md`와 코드로 된 컴포넌트 라이브러리가 있으면(`prd-flow` 3단계 또는 `design-system-builder` Phase 6·7의 산출물) 함께 읽는다. 컴포넌트 라이브러리가 있으면 Phase 2의 레이아웃 부품과 공통 UI 부품을 새로 만들지 않고 그 부품을 쓴다.
+
+3. 적재된 Hard Constraints를 해당 디자인 시스템의 구현 기준으로 적용한다. 업무 의미·공통 동작 기준과 충돌하면 [공통 정책의 우선순위](../shared/references/interface-design/index.md)로 대조한다.
+
+### Phase 0.5 — 유저 스토리·저니맵·유저 플로우 정리 (필수 · 컨펌 게이트)
+
+화면 목록을 뽑기 전에 실행한다. 화면은 사용자 흐름에서 나와야 한다. 기능 목록에서 바로 화면을 묶으면 같은 정보를 두 화면이 나눠 갖거나, 진입·복귀 경로가 빠지거나, 단계 순서가 서로 맞지 않는 결함이 화면을 만든 뒤에야 드러난다.
+
+> 도입 배경(2026-10-06): 기능 기준으로 뽑은 화면 18개를 세 모델이 적대 리뷰하자 알림이 확인 단계보다 먼저 오는 순서 모순과 앱 안 재진입 경로 누락이 드러났다. 사용자가 "유저 스토리 리스트업과 스토리별 유저 저니맵으로 유저 플로우를 먼저 정리한다"는 순서를 기본 절차로 고정했다. 같은 날 유저 스토리 작성 기준으로 [김광섭, 「좋은 유저스토리란 무엇일까?」](https://brunch.co.kr/@supernova9/227)를 지정했다.
+
+1. **유저 스토리 리스트업** — 근거는 `task-success-map.json`의 V1 과업과 PRD 시나리오·예외 상황이다.
+   - **문장**: `[주체]는 [행동]할 수 있다.`로 쓴다. 주체는 사용자 역할(본인·가족·관리자 등)이고 행동은 기능 중심의 짧은 동사구다. 목적(`~하도록`)은 상위 문서에 이미 있으면 생략한다.
+   - **사용자의 말이 아니라 기능으로**: "이 돈 냈었나?" 같은 사용자 발화가 아니라 "본인은 받은 요청과 관련된 납부 기록을 확인할 수 있다"처럼 쓴다.
+   - **간결성**: 안긴 문장·형용사를 빼고 한 스토리에 한 행동만 둔다. 상세함보다 명확함을 택하고, 쓴 뒤 퇴고해 군더더기를 걷어 낸다.
+   - **계층**: 생각나는 대로 나열하지 않는다. 대기능(Depth 1) 아래 화면 단위로 쪼갠 소기능(Depth 2)을 둔다. 번호는 `US-{nn}`(대기능)과 `US-{nn}.{m}`(소기능)이다.
+   - **역할별 작성**: 같은 기능을 여러 역할이 다르게 쓰면 역할마다 스토리를 쓴다. 이번 와이어프레임 범위 밖의 역할은 범위 밖으로 표시하되 목록에서 지우지 않는다.
+   - **인수 조건**: 소기능마다 2~4개를 가볍게 쓴다. 완벽하게 쓰려 하지 않고 피드백으로 고친다. 수치·세부 조건은 디스크립션(상세 설계)으로 보낸다.
+   - **연결**: 소기능마다 `TASK-n`·주요 `TSR-n`과 기대는 미결 정책을 적는다. 과업 요구가 모든 스토리에 빠짐없이 연결됐는지 확인한다.
+2. **스토리별 유저 저니맵**: 대기능(Depth 1)마다 단계(인지·진입·판단·행동·결과·복구 등) 단위 표를 그린다.
+   - 열: 단계 / 사용자 행동 / 생각·감정 / 접점(앱 화면 후보·시스템 알림·외부 앱) / 막히는 점 / 설계 기회.
+   - 접점은 아직 화면 이름이 아니다. "결과를 보는 곳"처럼 역할로 적고 Phase 1에서 화면으로 묶는다.
+   - 정상 흐름과 대표 예외(거부·실패·자료 부족·중단 후 재개)를 함께 그린다.
+3. **유저 플로우 통합**: 스토리별 저니를 하나의 흐름으로 합친다. 진입점(앱 아이콘·시스템 알림·외부 앱 복귀), 분기 조건, 같은 역할의 접점, 되돌아가는 경로를 표시한다. 대화 응답에서는 Mermaid 대신 들여쓰기 트리·번호 목록·표를 쓴다.
+4. **유저 플로우 검토**: 통합한 플로우를 아래 기준으로 검토하고 결과를 표로 남긴다. 검토 결과는 플로우 수정이나 사용자 결정 항목이 된다.
+   - 단계 순서가 정책·시스템 조건과 맞는가(예: 알림이 그 알림을 만들 처리보다 먼저 오지 않는가).
+   - 모든 접점에 들어오는 길과 돌아가는 길이 있는가. 알림·외부 앱(로그인 창·설정·공유 창)에서 돌아온 뒤의 위치가 정해졌는가.
+   - 막다른 길이 없는가. 거부·실패·자료 부족·중단 후 재개·권한 철회의 복구 경로가 있는가.
+   - 같은 정보를 두 접점이 다르게 보여 주지 않는가.
+   - 모든 과업 요구가 플로우의 어느 접점에 놓였는가. 결정 대기 정책 때문에 끊기는 구간은 어디인가.
+5. **산출과 게이트**: `user-flow.md`(스토리 목록·저니맵·통합 플로우·플로우 검토)를 작업 디렉토리에 저장하고 사용자 확인을 받는다. 확인 전에는 Phase 1로 가지 않는다. 스토리가 task goal·applicability를 바꿔야 하면 Discovery로 역전파한다.
+
+화면 수를 줄이는 범위 조정은 이 단계의 기본 절차가 아니다. 일정·공모전 범위 등 프로젝트 사정으로 사용자가 요청할 때만 별도 문서로 검토한다.
 
 ### Phase 1 — 화면 목록 도출
+
+**Phase 0.5에서 확인된 유저 플로우의 접점을 화면으로 묶는다.** 아래 알고리즘은 플로우 접점을 기능·과업과 대조하는 보조 절차다. 같은 역할의 접점은 합친다. 접점마다 독립 화면·화면 안의 상태·시트 중 무엇이 맞는지는 진입 경로와 과업 근거로 판단한다. 화면 목록에는 각 화면이 담는 스토리(`US-nn.m`)를 함께 적는다.
 
 다음 알고리즘으로 화면 목록을 생성한다.
 
 ```
 function derive_screens():
     screens = []
-    
-    # 1. V1 Epic에서 사용자 상호작용이 필요한 포함 범위 추출
-    v1_epics = epic_definitions.v1_items
-    user_capabilities = flatten(v1_epics.included_scope)
-    
-    # 2. 페르소나별 JTBD를 Epic 포함 범위와 매핑
+
+    # 1. V1 범위의 기능 항목 추출
+    v1_features = solution_scope.v1_items
+
+    # 2. 페르소나별 JTBD를 기능과 매핑
     for persona in personas.main_and_sub:
         for jtbd in persona.jtbds:
-            related_capabilities = match(jtbd, user_capabilities)
-            
-            # 3. 사용자 역량 묶음을 화면 단위로 그룹화
-            screen_groups = group_by_user_flow(related_capabilities)
-            
+            related_features = match(jtbd, v1_features)
+            related_tasks = match(jtbd, task_success_map.tasks)
+
+            # 3. 기능 묶음을 화면 단위로 그룹화
+            screen_groups = group_by_user_flow(related_features)
+
             for group in screen_groups:
                 screens.append({
                     "name": derive_screen_name(group),
                     "primary_persona": persona,
-                    "capabilities": group,
-                    "epic_refs": match(group, v1_epics),
-                    "priority": max(group.priority)
+                    "features": group,
+                    "tasks": related_tasks,
+                    "priority": max(features.priority)
                 })
-    
+
     # 4. P0 우선 정렬
     return sort_by_priority(screens)
 ```
@@ -128,69 +173,206 @@ V1 범위 분석 결과 {N}개 화면 도출:
 
 응답이 "진행"이면 Phase 1.5(레퍼런스 리서치) 진입. 추가·제외 요청이 있으면 화면 목록만 수정 후 다시 확인.
 
-> 전체 순서: 화면 목록 도출(1) → 인터페이스 레퍼런스 리서치(1.5) → 화면별 정보 설계 컨펌(1.7) → 컴포넌트 분해(2) → 코드 작성(3) → 목업 데이터 주입(3, MOCK_*).
+> 전체 순서: 유저 스토리·저니맵·유저 플로우 정리(0.5, 컨펌), 화면 목록 도출(1), 인터페이스 레퍼런스 리서치(1.5), Task delivery 설계(1.6), 화면 단위 정보 설계 검토(1.7, 화면마다 컨펌 후 전체 교차 확인), 컴포넌트 분해(2), 코드 작성(3), 목업 데이터 주입(3, MOCK_*).
 
 ### Phase 1.5 — 인터페이스 레퍼런스 리서치 (필수)
 
 화면 목록 확정 후, 화면별 정보 설계(Phase 1.7) 전에 실행한다. 레퍼런스가 정보 설계를 뒷받침한다.
 
-> 이 단계는 Discovery의 외부 리서치(경쟁 "기능" 패턴)와도, design-system-builder의 레퍼런스 리서치(토큰·비주얼 방향)와도 다르다. 여기서는 화면 단위로 "UI를 어떻게 표시하는가"(레이아웃·정보 계층·인터랙션 패턴)를 조사한다.
+> 이 단계는 Discovery의 외부 리서치(경쟁 "기능" 패턴)와 다르다. 여기서는 "UI를 어떻게 표시하는가"(레이아웃·정보 계층·인터랙션 패턴)를 조사한다.
 
-**검색 입력 2종**
+**시작 조건 — 화면별 정보 항목 목록이 먼저 있다.** 리서치 전에 화면마다 보여 줄 정보 항목과 행동을 목록으로 만든다. 출처는 과업 계약(`task-success-map.json`), Discovery 정본의 에픽·범위·결정 기록, 기존 `content-map.json`, 이 화면에 대한 화면 수정 요청 로그다. 수정 요청 로그에서 사용자가 바꾼 명칭과 지운 정보는 최신 요청 기준으로 목록에 반영한다. 정책이 아직 정하지 않은 값(계산 기준 기간, 임계값 등)은 목록에 "미정"으로 적고 시안에서 확정하지 않는다. 레퍼런스는 이 목록의 항목을 어떻게 배치할지를 찾는 데 쓴다.
 
-| 입력 | 출처 |
-|------|------|
-| 컴포넌트 유형 | Phase 1 도출 화면의 주요 컴포넌트 (wizard, table, progress, dashboard 등) |
-| 요구사항 | PRD V1 Epic의 포함 범위 + 페르소나 JTBD 핵심 동작 |
+**글이 아니라 실제 화면 이미지를 본다.** 절차는 [레이아웃 레퍼런스 리서치](references/layout-reference-research.md)를 전문 읽고 따른다. 요약하면 다음 5단계다.
 
-**실행 방식**
-- 화면 단위로 검색 쿼리 구성 (1화면 1~2회)
-- 쿼리 예시: `"{컴포넌트 유형} UX best practices 2024"`, `"{기능 요구사항} UI patterns"`
-- 검색 결과에서 레이아웃 구조·인터랙션 패턴·정보 계층만 추출. 원문 전체 적재 금지.
+1. Discovery 정본(페르소나 역할, 사용 기기, 화면을 여는 순간)에서 화면별 제품 유형을 추정한다. 유형은 관제·모니터링, B2B SaaS 관리, 업무 처리 도구, 소비자 모바일 앱, 소비자 웹 서비스, 소개·랜딩, 데이터 리포트 중 하나다. 추정한 유형과 검색어를 사용자에게 한 번에 보여 주고, 사용자가 고치면 따른다.
+2. 화면마다 사용자가 내리는 판단을 한 줄로 줄이고, 같은 판단을 하는 다른 업종 화면을 2장 이상 찾는다.
+3. 제품 유형별 실제 화면 출처(공개 데모, 디자인 시스템 패턴, 앱스토어 스크린샷, Inspo MCP 등)와 Pinterest 검색을 함께 쓴다. Pinterest는 Playwright MCP로 브라우저 검색 화면을 읽는다. 화면당 레퍼런스는 6~9장이고, 그중 실제 제품 화면이 1장 이상이어야 한다.
+4. 레퍼런스마다 출처 URL, 종류(실제 화면·콘셉트 시안·디자인 시스템 패턴), 배치 원리, 정보 계층, 주요 조작을 `{project}/research/layout-refs/{nn}-{screen-slug}.md`에 적는다. 이미지 파일은 git 추적에서 뺀다.
+5. 레퍼런스의 문구·브랜드·이미지는 옮기지 않고 배치 원리·정보 계층·조작 방식만 가져온다.
+
+> 도입 배경(2026-10-09): 이전 절차는 "`{컴포넌트 유형} UX best practices`" 같은 글 검색만 해서, 화면을 한 장도 보지 않고 3안을 만들었다. 사용자가 "프로토타입 레이아웃이 계속 비슷한 형태로만 나온다"고 지적하고, 실제 업무처럼 레퍼런스 화면을 찾아보고 레이아웃을 기획하도록 지시했다. 레퍼런스가 프로젝트에 맞는지는 사용하면서 레퍼런스 적합도 로그로 확인하고 고친다.
 
 **디자인 시스템 우선 원칙**
-Phase 0에서 로드한 프로젝트 생성물 `design/design-system.md`가 최우선이다.
+컴포넌트·시각 토큰은 Phase 0에서 적재한 디자인 시스템을 따른다. 업무 의미와 공통 동작 규칙의 충돌은 [공통 정책의 우선순위](../shared/references/interface-design/index.md)로 처리한다.
 - 리서치 결과 → "무엇을 배치할지, 어떤 흐름으로 구성할지" 결정
-- 생성된 디자인 시스템 → "어떤 토큰·컴포넌트 스타일로 구현할지" 결정
-- 충돌 시 디자인 시스템 우선. 리서치 결과가 design-system.md **§6 Anti-patterns**에 해당하면 적용하지 않고 폐기한다.
+- 디자인 시스템 → "어떤 컴포넌트·토큰으로 구현할지" 결정
+- 리서치로 승인된 제품 동작을 덮어쓰지 않는다. 디자인 시스템의 금지 패턴이나 공통 필수 규칙과 충돌하면 근거와 영향을 기록하고 해당 설계에서 해소한다.
 
 **산출**
-- 화면별 UX 의사결정 요약 3~5줄 → Phase 1.7 정보 설계의 직접 입력으로 사용
+- 화면별 레퍼런스 기록 파일(`research/layout-refs/{nn}-{screen-slug}.md`). Phase 1.7 레이아웃 3안의 직접 입력으로 쓴다.
 - 적용한 레퍼런스 출처를 생성 코드 주석에 1줄 병기
 
-### Phase 1.7 — 화면별 정보 설계 (필수 · 컨펌 게이트)
+### Phase 1.6 — Task delivery 설계
 
-레퍼런스 리서치 직후, 컴포넌트 분해·코드 작성 전에 실행한다. **각 화면이 "무엇을·어떤 방식으로 표시할지"를 PRD의 페르소나와 문제 정의에 근거해 먼저 설계하고, 사용자 컨펌을 받는다.** 이 게이트 없이 Phase 2(컴포넌트 분해)로 넘어가지 않는다.
+각 required requirement의 `delivery`에 따라 구현 위치를 먼저 배정한다.
+
+| delivery | 필수 연결 |
+|---|---|
+| `content` | `content-map.json`의 production 항목 |
+| `interaction` | `manifest.json`의 screen 또는 component |
+| `system` | `manifest.json`의 screen 또는 component |
+| `mixed` | content map과 manifest 양쪽 |
+
+하나의 requirement를 여러 화면이 지원할 수 있지만, 근거 없는 중복 UI를 만들지 않는다.
+task goal이나 applicability 변경이 필요하면 wireframe에서 고치지 말고 Discovery로 역전파한다.
+
+### Phase 1.7 — 화면 단위 정보 설계 검토 (필수 · 화면마다 컨펌 게이트)
+
+레퍼런스 리서치 직후, 컴포넌트 분해·코드 작성 전에 실행한다. **화면 하나씩, "무엇을·어떤 구조로·어디서 가져와 보여 줄지"를 제시하고 사용자 컨펌을 받은 뒤 다음 화면으로 넘어간다.** 모든 화면의 정보 설계를 한 번에 묶어 제시하지 않는다. 이 게이트 없이 Phase 2(컴포넌트 분해)로 넘어가지 않는다.
+
+> 도입 배경(2026-09-25): 화면 전체의 정보 설계 표를 한 번에 제시하면 사용자가 화면마다 무엇을 어떻게 보여 줄지 따져 보지 못하고 통째로 승인하게 된다. 사용자가 "화면별로 어떤 정보를 어떻게 구성할지 하나씩 검토하면서 넘어가겠다"고 요청해 화면 단위 검토를 기본 절차로 고정했다.
+
+#### 검토 순서
+
+각 화면에 적용되는 공통 규칙과 프로젝트 예외를 `wireframe/design-policy-review.md`에 기록한다. 아래 5개 블록의 레이아웃·인터랙션, 데이터 출처, 결정 사항에 근거를 포함하고 기존 화면 확인 절차에서 함께 확정한다. 별도 정책 승인 게이트를 추가하지 않는다. 필수 규칙에 맞지 않는 후보는 보완하거나 미해결 항목을 명시한다.
+
+1. Phase 1에서 확정한 화면 목록을 **사용자 동선 순서**로 정렬한다. 진입 화면(홈·목록)을 먼저, 거기서 이동하는 화면(상세·편집)을 나중에 둔다. 동선이 같으면 우선순위(P0 먼저) 순이다.
+2. 모든 화면 위에 공통으로 붙는 영역(헤더·전역 상태 표시·내비게이션)은 **첫 화면 검토에 포함**해 한 번만 확정한다. 이후 화면에서는 "공통 영역: 첫 화면에서 확정"으로만 적는다.
+3. 한 번에 한 화면만 제시하고, 사용자 응답을 받기 전에는 다음 화면 설계를 제시하지 않는다.
+
+#### 화면 하나의 제시 내용 (5개 블록)
+
+레이아웃·인터랙션 블록만 **3가지 안**을 제시하고, 나머지 4개 블록은 **1가지 안**만 제시한다(2026-09-25 사용자 지시). 화면 배치와 조작 방식은 같은 정보로도 결과가 크게 갈려 비교가 필요하지만, 여는 순간·데이터 출처·표시 여부·결정 사항은 PRD와 과업 계약에서 거의 결정되기 때문이다.
+
+1. **이 화면을 여는 순간과 사용자 (1안)**: 메인 페르소나, 화면을 여는 순간(예: 아침 계획, 막혔을 때), 이 화면이 지원하는 task(`TASK-n`)와 사용자가 이 화면에서 내리는 판단 한 줄.
+2. **레이아웃·인터랙션 (3안)**: 같은 정보 항목을 서로 다른 배치·조작 방식으로 담은 안 3개를 제시한다. 3개는 영역 순서만 바꾼 변형이 아니라 배치 원리가 달라야 한다. 3안은 Phase 1.5 레퍼런스 중 서로 다른 레퍼런스에서 각각 출발하고, 그중 1안 이상은 같은 판단을 하는 다른 업종 레퍼런스에서 출발한다. 같은 레퍼런스나 같은 배치 원리에서 나온 안이 둘 이상이면 다시 만든다. 레퍼런스 없이 일반적인 배치 유형에서 안을 만들지 않는다. 레퍼런스에서는 배치 원리·정보 계층·조작 방식만 가져오고, 3안을 그림으로 보여 줄 때도 Phase 0에서 적재한 디자인 시스템의 컴포넌트와 토큰으로만 그린다.
+   - **정보 항목 대조:** 3안을 내기 전에 각 안의 정보 항목·문구·행동을 Phase 1.5의 화면별 정보 항목 목록과 대조한다. 목록에 없는 것(예: 레퍼런스에서 본 지난달 대비 증감, 위험 상태 강조, 선제 제안 카드)은 3안 본문에 넣지 않고 "추가 제안"으로 분리한다. 추가 제안마다 출발 레퍼런스, 사용자에게 주는 효과, 감수할 비용(구현·정책 결정·데이터 필요)을 적는다. 5번 블록 설명 뒤에 AskUserQuestion으로 항목별 채택 여부를 받고, 채택한 것만 안에 넣는다. 미채택 항목은 `screen-reviews` 기록의 "뺀 것"에 이유와 함께 남긴다.
+   - **3안은 lofi 프로토타입으로 보여 준다(2026-10-23 사용자 지시).** 텍스트 도식이나 배치 이미지만으로 3안을 제시하지 않는다. 사용자가 「텍스트나 배치 그림으로는 판단하기 어렵다」고 지적했다. 아래처럼 만든다.
+     - **위치:** 프로젝트 프로토타입 환경 안의 검토 전용 경로(예: `src/prototype-only/review/{nn}-{screen-slug}Layouts.jsx`, 주소 `/review/{screen-slug}-layouts`)에 둔다. 확정 전 화면 코드나 실제 화면 파일은 고치지 않는다.
+     - **그리는 방식:** Phase 0의 디자인 시스템 컴포넌트와 토큰만 쓴다. 바꾸지 않는 기존 영역은 회색 자리 표시로, 이번에 더하거나 바꾸는 부분은 실제 문구와 예시 데이터로 그린다. 더하는 부분은 점선 테두리 같은 검토용 표시로 구분하고 그 범례를 보인다.
+     - **전환과 조작:** 한 화면에서 「안 A / 안 B / 안 C」를 전환한다. 안마다 출발 레퍼런스 한 줄을 위에 보인다. 행 누르기·펼치기처럼 안끼리 다른 조작은 눌러 볼 수 있게 만든다.
+     - **확인과 전달:** 브라우저에서 세 안을 렌더해 콘솔 오류가 없는지 확인하고, 안마다 스크린샷을 `wireframe/screen-reviews/lofi/{nn}-{screen-slug}-{A|B|C}.png`로 저장해 사용자에게 보낸다. 대화 본문에는 검토 주소와 안별 차이 표를 쓴다.
+   안마다 다음을 적는다.
+   - 출발 레퍼런스: 레퍼런스 번호와 출처 URL, 그 화면에서 가져온 배치 원리 한 줄. 콘셉트 시안이면 그렇다고 적는다.
+   - lofi 프로토타입 안의 위치(검토 주소와 안 이름). 검토 기록 파일에는 영역 위치를 보여 주는 텍스트 도식을 보조로 남길 수 있다. Mermaid는 쓰지 않는다.
+   - 주요 인터랙션: 펼침·접힘, 선택·필터, 다른 화면으로의 이동, 상태 갱신 시점 등 사용자가 하는 조작과 그 결과.
+   - 비었을 때·읽기 실패·권한 없음일 때 영역이 어떻게 보이는지.
+   - 이 안이 유리한 순간과 감수할 비용.
+   - 세 안을 비교한 뒤 권고안 1개와 근거를 적는다. 사용자는 한 안을 고르거나 안끼리 섞을 수 있다.
+3. **데이터 출처 (1안)**: 항목이 어느 정본 파일·필드·계산에서 오는지 표로 연결한다. 출처가 없는 항목은 "출처 없음"으로 표시하고 확정하지 않는다. 계산식과 임계값은 확정하지 않고 "디스크립션에서 정함"으로 둔다.
+4. **Content Decision 표 (1안)**: 무엇을 보여 주고 무엇을 숨기는지. 아래 표 형식을 그 화면 분량만 작성한다.
+5. **이 화면에서 결정할 것과 뺀 것 (1안)**: 사용자가 정해야 할 항목과 각 권고안, 후보였지만 이 화면에서 뺀 정보와 그 이유. 레이아웃 3안 선택은 여기에 다시 적지 않는다.
+
+제시는 대화 응답의 사용자 대면 규칙(코드 단독 금지·완결문·Mermaid 미사용)을 따른다. 데이터 출처와 Content Decision은 표로 쓴다.
+
+#### 범용성 점검 (필수 · 3안 제시 전)
+
+
+3안을 그리기 전에 화면이 받는 데이터를 일반 모델로 먼저 정의하고 아래를 표로 남긴다(`screen-reviews/{nn}-{screen-slug}.md`).
+
+1. **유형 목록:** 이 화면에 들어올 수 있는 데이터·이벤트 유형을 이 프로젝트 밖(같은 제품의 다른 고객사, 기존 FE에 있는 유형)까지 나열한다. 예: 탐지 근거 화면이면 임계값, 통계(Z-Score·EWMA·변화율), AI 모델(단일·다중 입력), 예측 대비 오차, 영상 객체 탐지, 열화상 관심 영역, 음향, 부분방전 위상, 통신 단절, 복합 규칙.
+2. **일반 모델:** 화면 영역마다 「무엇에서 만들어지는가」를 필드로 정의한다. 고정 행·고정 라벨 대신 목록 필드(예: 판정 조건 목록, 근거 자료 목록)와 그 필드의 종류(시계열, 이미지, 상태 구간, 분포, 점수, 문서)를 쓴다.
+3. **선정 규칙:** 대표 항목, 순서, 함께 보일 항목을 고르는 규칙을 데이터 필드로 적는다(예: 「판정을 결정한 조건이 가리키는 근거」). 특정 이름·항목을 우선한다는 규칙은 쓰지 않는다. 서버가 순위를 주지 않으면 화면이 순위를 지어내지 않는다.
+4. **없는 경우:** 필드가 비거나 0개·1개·많을 때(예: 근거 0개, 1개, 10개 이상), 값이 계산되지 않았을 때, 유형을 화면이 모를 때의 표시를 정한다.
+5. **유형 × 영역 대조표:** 1번의 유형마다 각 영역이 무엇을 보이는지 한 표로 채운다. 칸이 「해당 없음」이면 그 영역이 숨는지 대체되는지 적는다. 칸을 채우지 못하면 그 영역 설계가 특정 시나리오에 묶인 것이다.
+6. **lofi 검증:** lofi 프로토타입의 예시 데이터는 일반 모델을 따르는 고정 데이터로 두고, 최소 3개 이상 서로 다른 유형(이 프로젝트 밖 유형 1개 이상 포함)을 전환해 같은 화면 코드로 그려지는지 보인다.
+7. **화면 코드 종속 점검(2026-10-23 적대 리뷰에서 추가):** 유형을 전환해 그려진다는 사실만으로 범용이라고 보지 않는다. 아래를 코드에서 직접 확인한다.
+   - 특정 라벨·상태 이름 문자열로 분기하지 않는다. 의미 분류 필드로 고른다.
+   - 시각·기간·날짜를 전역 상수가 아니라 사례 데이터에서 읽는다.
+   - 1:N 연결(한 근거에 여러 조건)을 첫 항목만 고르지 않는다.
+   - 표와 차트가 같은 사례 자료에서 나와 서로 어긋나지 않는다.
+   - 0개·1개·많음·미지원·계산 전 사례를 고정 데이터에 넣어 실제로 그려 본다. 「더 보기」처럼 많을 때의 조작이 동작하는지도 확인한다.
+
+#### 화면별 확정 처리
+
+- **확정**: 그 화면의 결정을 `wireframe/screen-reviews/{nn}-{screen-slug}.md`에 기록하고(5개 블록, 레이아웃 3안과 선택한 안, 사용자 결정, 확정일), 그 화면 항목을 `wireframe/content-map.json`에 누적한다. 레퍼런스 적합도 로그에 1행을 추가한다(고른 안의 출발 레퍼런스, 쓸모없던 레퍼런스와 이유). 그다음 화면으로 넘어간다.
+- **수정 요청**: 그 화면 설계만 고쳐 다시 제시한다. 다른 화면으로 넘어가지 않는다.
+- **앞 화면에 영향**: 뒤 화면 검토에서 앞 화면의 공통 영역·용어·항목을 바꿔야 하면 조용히 고치지 않는다. 바꿀 내용과 영향받는 화면을 알리고 해당 화면 재확정을 받는다.
+- **Discovery 영향**: task goal·applicability·V1 범위를 바꿔야 하면 와이어프레임에서 고치지 않고 Discovery로 역전파한다.
 
 **설계 근거 (필수 2종)**
 - 페르소나(`gate1/03-personas.md`): 메인 페르소나의 JTBD·Pain Point·사용 맥락. 이 사람이 화면에서 가장 먼저 봐야 하는 정보가 최상단.
 - 문제 정의(`gate1/01-problem.md`): 메인 문제를 직접 해소하는 정보를 우선 배치. 문제와 무관한 정보는 후순위 또는 제외.
 
-**화면별 정보 설계 표 (각 화면마다 작성)**
+**화면별 Content Decision 표 (각 화면마다 작성)**
 
 ```markdown
 #### 화면: {화면명} (메인 페르소나: {페르소나})
 
-| 표시 정보 | 표시 방식 | 우선순위 | 근거 (페르소나/문제) |
-|---|---|---|---|
-| {정보 항목} | {카드/표/리스트/배지/차트 등 표시 형태와 정보 계층} | 1차/2차 | {이 페르소나의 어떤 JTBD·Pain 또는 어떤 문제에 대응하는지} |
+| 후보 정보 | task/requirement | source_type | 사용자 과업·영향 | visibility | trigger/위치 | 근거 |
+|---|---|---|---|---|---|---|
+| {PRD·정책에서 추출한 정보} | {TASK-n / TSR-n} | {user_task/business_rule/...} | {누가 무엇을 결정·행동하는지} | {VISIBLE_PRIMARY/.../DROP} | {상시·조건·on-demand·내부 목적지} | {페르소나·문제·법률·안전 근거} |
 ```
 
-- 표시 방식은 정보 구조·계층까지만 정의한다. 색상·폰트·여백 등 시각 디테일은 Phase 3에서 디자인 시스템이 결정한다.
+- `general-ux-writing/references/content-visibility-policy.md`의 7개 등급을 그대로 사용한다.
+- 표시 방식은 정보 구조·계층까지만 정의한다. 색상·폰트·여백 등 시각 디테일은 Phase 3 디자인 시스템이 결정한다.
 - 계산 수식·임계값은 여기서 확정하지 않는다(디스크립션 SoT). "어떤 값을 보여줄지"까지만.
-- `research/domain-*.md` 캐시가 있으면 정보 설계의 정합성 참고 근거로 활용한다. 단, 리서치는 확정 사양이 아니라 참고 근거 — 단정 금지, 사용자 제공 지식이 최우선.
+- `INTERNAL_SPEC`은 `wireframe-description`으로, `PROTOTYPE_ONLY`는 dev-only controller로 보낸다. `DROP`은 코드와 카피에서 제거한다.
+- `implementation_constraint`, `acceptance_criteria`, `ai_assumption`을 `VISIBLE_*`로 올리려면 사용자 결과·권리·안전 근거를 기록한다.
 
-**컨펌 게이트**
-- 화면 전체의 정보 설계 표를 사용자에게 제시하고 컨펌을 받는다.
-- 수정 요청 시 해당 화면 정보 설계만 갱신 후 재확인.
-- 컨펌 완료된 정보 설계가 Phase 2 컴포넌트 분해·Phase 3 코드 생성의 직접 입력이 된다.
+**content map 생성 (필수)**
+
+- 컨펌된 표를 `wireframe/content-map.json`으로 저장한다.
+- `general-ux-writing/SKILL.md`의 schema와 계약을 따른다.
+- `INTERNAL_SPEC`, `PROTOTYPE_ONLY`, `DROP`에는 production `copy`를 작성하지 않는다.
+- raw PRD anchor는 `source_ref`에만 두고 UI 문자열에는 쓰지 않는다.
+- production 항목은 `task_id`와 `requirement_refs`를 가진다.
+- `content|mixed`인 required requirement가 하나라도 빠지면 컨펌 게이트를 통과하지 않는다.
+- production content가 `interaction|system` 전용 requirement를 참조하면 안 된다. control label이
+  과업 수행에 필요하면 requirement delivery를 `mixed`로 Discovery에 역전파한다.
+
+**예외 데이터·상태 집행 체크리스트 (필수)**
+
+화면 구조 컨펌 전에 아래 분기가 V1 과업과 관련 있는지 판정하고, 관련 있으면 각각 고정 fixture·재현 절차·화면 기대 결과·고유 실행 키를 만든다. 관련 없으면 근거를 남기고 제외한다.
+
+- 역할이나 권한이 사용 중 축소되면 다음 화면 이동·조회·처리에서 권한을 다시 계산하며, 이전 권한으로 새 데이터나 결과를 만들 수 없어야 한다.
+- 미배정 대상을 사용자가 맡는 흐름은 전이 전과 전이 후를 구분한다. 전이 후에는 담당자와 확인 시각 같은 확정 결과가 제품 화면에 남고, 전이 전에는 후속 처리 진입을 허용하지 않는다.
+- 조회 권한과 실행 권한을 분리한다. 조회 권한이 없으면 보호 대상 내용과 입력 폼을 렌더하지 않고, 조회는 가능하지만 실행 권한이 없으면 필요한 문맥은 보여주되 모든 관련 입력·이동·제출 제어를 차단한다.
+- 현재 사용자와 소유자·원래 수신자 비교 결과가 다른 분기는 실행 키를 합치지 않는다. 권한 없는 사용자와 권한 있는 당사자의 결과를 각각 재현한다.
+- 권한 없음·전이 완료 안내 문구만 추가하고 메뉴·폼·버튼이 계속 동작하면 미구현으로 판정한다.
+- fixture 값은 대상 화면 컴포넌트가 직접 소비해야 한다. 시나리오 목록이나 정책 패널에만 값이 존재하면 커버리지로 인정하지 않는다.
+
+#### 전체 교차 확인 (모든 화면 확정 뒤 1회)
+
+마지막 화면을 확정한 뒤 아래 3가지를 한 번에 제시하고 확인받는다. 이 확인이 끝나야 Phase 2로 간다.
+
+- **화면 이동 표**: 화면마다 어디서 들어오고 어디로 나가는지.
+- **requirement coverage**: `content|mixed`인 required requirement가 content map에, `interaction|system|mixed`가 화면에 빠짐없이 연결됐는지. 빠지면 해당 화면 검토로 돌아간다.
+- **화면 간 중복·충돌**: 같은 정보를 두 화면이 다른 이름이나 다른 정렬로 보여 주는지.
+
+컨펌 완료된 content map과 화면별 검토 기록이 Phase 2 컴포넌트 분해·Phase 3 코드 생성의 유일한 UI 콘텐츠 입력이 된다.
+
+#### 렌더 단위 진행 (사용자 요청 시)
+
+사용자가 렌더된 화면도 하나씩 보겠다고 하면 Phase 2~4를 화면 단위로 반복한다. 검토 순서대로 한 화면의 컴포넌트 분해·코드·자체 검증을 마치고 렌더 결과를 보여 준 뒤 다음 화면으로 넘어간다. 공통 컴포넌트는 첫 화면에서 만들고 이후 화면이 재사용한다.
+
+#### 렌더 화면 상태 검토 (코드가 있는 상태를 사용자가 하나씩 확정)
+
+
+**준비**
+- 검토할 상태 목록과 상태마다 바로 띄우는 방법(설명 모드 실행 버튼·시뮬 액션 이름)을 만든다. 결과가 여러 갈래인 화면은 사용자가 직접 눌러 볼 수 있도록 시연 데이터(예: 파일 선택 창의 결과별 파일)를 갈래마다 하나씩 둔다.
+- 미리보기를 휴대폰 틀이 다 보이는 크기로 띄우고, 넘침은 눈이 아니라 숫자(스크롤 영역의 `scrollHeight - clientHeight`)로 잰다.
+
+**한 상태의 제시 순서** — 한 번에 한 상태만. 사용자 답을 받기 전에 다음 상태로 가지 않는다.
+1. 이 상태가 나오는 순간: 어떤 사용자가 어떤 조건에서 이 상태를 보는지. 시스템 조건이 있으면 함께 적는다.
+2. **존재 근거 확인(먼저)**: 이 상태나 경로가 외부 서비스·OS·제3자 앱의 동작에 기대면(예: SNS 로그인 화면, 은행 앱 공유, 파일 암호 규칙) 근거 수준(공식 문서·실기기·블로그·미확인)을 적는다. 공식·실기기 근거가 없으면 문제 표보다 먼저 "이 경로가 실제로 있는지"를 알리고, 빼거나 확인하는 선택지를 낸다. 확인되지 않은 경로를 확인된 것처럼 검토하지 않는다. 반대로 "요청 정보가 없으니 외부 화면도 없다"처럼 외부 동작을 추정으로 지우지도 않는다.
+3. 화면 구성: 위에서부터 영역과 실제 문구.
+4. 문제·제안 표: `# | 문제 | 제안 | 비용·주의` 4열.
+   - 문제: 누가 어떤 상황에서 무엇을 못 하거나 잘못 이해하는지 완결 문장으로.
+   - 제안: 바꿀 화면 요소와 문구 안.
+   - 비용·주의: 새 문구가 필요한지(필요하면 content map 항목 추가, 근거 없으면 `assumption`), 이미 확정한 다른 화면에 영향이 있는지, 개발자 확인이 필요한지.
+   - 고칠 것이 없는 항목도 "그대로 둔다"와 이유를 적을 수 있다.
+5. 권고: 반영할 항목 번호와 근거. 이미 확정한 상태들에서 쌓인 공통 원칙(예: 등록하지 않은 결과는 이전 기록이 그대로라고 알린다)이 이 상태에도 맞는지 먼저 대조해 제안에 넣는다.
+
+**반영과 확정**
+- 사용자가 고른 항목만 반영하고 같은 상태를 다시 띄워 보여 준다. 반영본을 사용자가 보기 전에 확정으로 처리하지 않는다. 확정은 사용자만 한다.
+- 확정되면 같은 턴에 한다: 가이드 투어(있으면)에 그 상태를 넣는다 — **확정한 상태만 넣는다**. 화면별 검토 기록(`wireframe/screen-reviews/`)에 확정과 결정 내용을 적는다. 상태판이 있으면 갱신한다.
+- 사용자가 고친 것을 지시하거나 지적하면 그 턴에 화면 수정 요청 로그에 적는다. 몰아서 적지 않는다.
+- 상태가 동작 방식(처리 단계·판정 조건)을 담고 있어도 이 단계에서는 디스크립션 데이터에 쓰지 않는다. 필요한 내용은 메모 파일로 남기고 디스크립션은 inspection-mode 절차에서 순서대로 쓴다.
+- 사용자가 검토를 생략하라고 한 상태(예: 디자이너에게 맡기는 스플래시)는 생략 사유와 나중에 정할 것을 검토 기록에 적고 넘어간다.
 
 ### Phase 2 — 화면별 컴포넌트 분해
+
+**진입 조건 — 글자·간격·화면 구조 규칙과 레이아웃 부품이 먼저 있다 (2026-10-08 신설).** 디자인 시스템 문서에 글자 적용 규칙(화면 요소별 토큰), 간격 적용 규칙(관계별 값 하나), 화면 구조(층과 주 행동 자리)가 없으면 Phase 2에 들어가지 않고 먼저 채운다. 설계 시 `design-system-builder` 템플릿 §2·§3을 따른다. 코드에서는 그 값을 강제하는 레이아웃 부품(화면 스크롤 영역·제목 묶음·구역·하단 버튼 영역)과 공통 UI 부품을 먼저 만들고, 화면 파일은 그 부품만 조합한다. 화면 파일에 간격·글자 크기 숫자를 직접 쓰지 않는다. 프로젝트에서 부품 라이브러리가 필요하면 shadcn/ui를 쓰되 크기 토큰은 프로젝트 기준으로 바꾼다.
+
+
+확정된 공통 정책의 동작을 실제 설치 컴포넌트와 props에 연결한다. 대응 부품이 없으면 기존 패턴으로 가능한지 확인하고 차이를 적용 기록에 남긴다. Atlassian 지침을 참조했다는 이유로 Atlaskit이나 새 라이브러리를 추가하지 않는다.
 
 각 화면에 대해 컴포넌트 트리를 정의한다.
 
 ```
-화면 = Layout 
+화면 = Layout
        └── Section 1 (예: 필터·검색)
             ├── Component A
             └── Component B
@@ -199,13 +381,9 @@ Phase 0에서 로드한 프로젝트 생성물 `design/design-system.md`가 최�
             └── Component D
 ```
 
-**매핑 규칙**
-
-- 화면 요소를 `design/design-system.md` **§5 Components 인벤토리**에 매핑한다. 각 인벤토리 항목의 스타일 규칙·구현 소스를 그대로 따른다.
-- 복잡한 컴포넌트(DataGrid, Calendar, ComboBox 등)는 인벤토리의 COMPONENT SOURCE 규칙대로 **Radix UI 프리미티브 + Tailwind 스타일링**으로 구현한다. 사내/상용 컴포넌트 라이브러리 import 금지.
-- **인벤토리에 없는 컴포넌트가 필요하면**: design-system.md §5에 해당 컴포넌트를 그 문서의 스타일 규칙(토큰·shape·상태 정의 방식)에 맞춰 추가하고, 문서 하단 **변경 이력**에 추가 사실을 기록한다. 임의 스타일로 인벤토리 밖 컴포넌트를 만들지 않는다.
-
 ### Phase 3 — React JSX 코드 생성
+
+> **화면 코드 생성 방식 분기(2026-11-18).** `context.json`의 `interface_generation`이 `v0`면 이 Phase의 코드를 직접 쓰지 않고 [v0로 화면 코드 생성](references/v0-generation.md)의 절차를 따른다. Phase 0.5~2(유저 플로우, 화면 목록, 화면별 정보 설계 확인, 컴포넌트 분해)와 Phase 4~5(검증)는 그대로 거친다. v0에는 확정된 정보 설계와 디자인 시스템·컴포넌트 라이브러리를 넘기며, 정보 설계가 확정되지 않은 화면은 v0에 보내지 않는다. 값이 없거나 `manual`이면 아래 절차대로 직접 작성한다. v0 MCP 도구가 연결돼 있지 않으면 사용자에게 알리고 `manual`로 진행한다.
 
 각 화면을 단일 `.jsx` 파일로 작성. 디렉토리 구조:
 
@@ -218,7 +396,7 @@ Phase 0에서 로드한 프로젝트 생성물 `design/design-system.md`가 최�
 │   ├── ...
 │   └── {ModalName}Modal.jsx       # 모달·다이얼로그도 화면 단위로 분리 (부모에 인라인 정의 금지)
 ├── components/                    # 화면 간 공유 컴포넌트
-│   ├── Header.jsx                 # design-system.md §5의 내비게이션 규칙에 따른 공통 레이아웃
+│   ├── Header.jsx
 │   ├── ModalOverlay.jsx           # 공용 오버레이 등 재사용 UI
 │   └── ...
 └── manifest.json                  # 화면 메타 (inspection-mode·후속 스킬 입력)
@@ -230,22 +408,29 @@ Phase 0에서 로드한 프로젝트 생성물 `design/design-system.md`가 최�
 
 ```json
 {
-  "feature_slug": "team-notification-settings",
-  "design_system": "design/design-system.md",
+  "feature_slug": "voice-alert",
+  "context": "general",
+  "design_system": "design-system-builder",
   "ux_writing_source": "general-ux-writing",
+  "ux_writing_override": null,
+  "task_success_map": "../task-success-map.json",
+  "content_map": "content-map.json",
   "screens": [
     {
       "id": "screen-01",
-      "name": "알림 설정",
-      "file": "screens/01-NotificationSettings.jsx",
-      "primary_persona": "팀 관리자",
+      "name": "음성 알림 설정",
+      "file": "screens/01-VoiceAlertSettings.jsx",
+      "primary_persona": "운영 담당자",
       "priority": "P0",
-      "epic_refs": ["EP-01"],
+      "features_ref": ["F-1", "F-3"],
+      "task_refs": ["TASK-001"],
+      "requirement_refs": ["TSR-001", "TSR-004"],
       "components": [
         {
-          "name": "ChannelPrioritySelector",
-          "ds_component": "Select (design-system.md §5, Radix Select + Tailwind)",
-          "feature_ref": "F-1"
+          "name": "AlertPrioritySelector",
+          "lib_component": "Select",
+          "feature_ref": "F-1",
+          "requirement_refs": ["TSR-004"]
         }
       ]
     }
@@ -253,53 +438,147 @@ Phase 0에서 로드한 프로젝트 생성물 `design/design-system.md`가 최�
 }
 ```
 
-- `design_system`: 작업 디렉토리 기준 상대 경로 (`design/design-system.md` 고정)
-- `ux_writing_source`: UX writing 스킬명 (`general-ux-writing` 고정)
-- `ds_component`: design-system.md §5 인벤토리의 항목명 + 구현 소스
-
 `manifest.json`은 inspection-mode·wireframe-description의 핵심 입력. 누락 시 후속 스킬이 코드를 직접 파싱해야 하므로 반드시 생성.
 
 #### 코드 작성 규칙
 
 - React 함수 컴포넌트 + Hooks 사용
-- 스타일링: HTML 시맨틱 요소 + Tailwind 유틸리티 클래스. 복잡 컴포넌트만 Radix UI primitives + Tailwind (design-system.md §5의 구현 소스 규칙 준수)
-- 모든 색·타이포·radius·spacing은 design-system.md 토큰의 구체 값만 사용. 임의 hex/px 값 도입 금지
+- General 컨텍스트: Tailwind 유틸리티 클래스 + (필요시) Radix UI primitives
 - 상태(useState)는 화면 단위로 격리, 글로벌 상태 사용 금지
 - 더미 데이터는 화면 상단의 const로 분리 (`MOCK_*` 접두사)
 - **모달·다이얼로그·오버레이는 화면 컴포넌트 안에 인라인 함수로 정의하지 않는다.** 별도 파일로 추출하고 부모가 `import` 후 `open`/`onClose` props로 제어. 인라인 정의 시 figma sync가 동기화 대상 파일을 못 찾고(routes.json 매핑이 dead-code를 가리킴), 시안을 반영해도 화면에 안 뜨는 결함이 발생한다
 - inspection-mode 연계 위해 모든 인터랙티브 컴포넌트에 `desc=""` prop placeholder 추가 (빈 문자열, 후속에서 wireframe-description이 채움)
-- UI 텍스트는 `general-ux-writing/references/ux-writing.md`의 7개 섹션 준수
+- **가운데점으로 UI 정보를 연결하지 않는다(2026-10-12 사용자 지시).** 화면 라벨·보조 문구·상태·메타정보를 `·`, `•`, `・`, `∙`, `⋅` 등 가운데점 문자로 이어 붙이지 않는다. 예: 「초기화 11월 1일 · 최근 일평균 사용량 기준」 금지. 필요한 정보는 별도 요소와 줄바꿈·간격으로 구분하고, 불필요한 설명은 삭제한다. 문장 안 정보는 자연스러운 조사·접속어로 연결한다. 원문 식별자·사용자 데이터는 임의로 바꾸지 않는다.
+- production UI 문자열은 `content-map.json`의 `VISIBLE_*`·`A11Y_ONLY` 항목만 사용한다. raw PRD·description·ticket에서 새 문자열을 만들지 않는다
+- prototype controller는 별도 파일로 분리하고 파일 첫 줄 `/* data-prototype-only */`, root의 `data-prototype-only="true"`, production build 제거 조건을 함께 둔다
+- 권한·역할·소유자·수신자·세션 상태는 제품 화면의 렌더링 조건과 `disabled`/이동 차단 조건에 직접 연결한다. 상태 안내만 렌더하고 기존 액션을 유지하지 않는다
+- 사용자 행동으로 소유·확인·제출 상태가 바뀌는 사례는 클릭 전후 결과를 같은 화면에서 관찰할 수 있게 구현한다. 성공 fixture를 처음부터 표시해 전이를 생략하지 않는다
+- 접근성·상태 기본값은 생성 단계에서 지킨다(근거: [코드 점검 신호](../shared/references/interface-design/code-signals.md)). 아래 6가지는 생성 후에 고치기보다 처음부터 지키는 편이 싸다.
+  - 포커스 테두리를 지우면 같은 요소에 `:focus-visible` 대체 표시를 둔다. 서드파티 차트·에디터 래퍼의 스타일도 포함한다.
+  - `aria-label`·`aria-labelledby`는 역할이 있는 요소(버튼, 링크, 입력, `<section>`, `role="img"` 등)에만 붙인다. 역할 없는 `div`·`span`에 이름을 붙이지 않는다.
+  - 과업에 필요한 설명을 hover 전용 툴팁에만 두지 않는다. 툴팁 트리거는 `<button type="button">`으로 만들고, 디자인 시스템 툴팁이 키보드 포커스로 열리는지 확인한다.
+  - 합계·개수로 나누는 계산(비율, 평균, 진행률)은 0일 때의 표시를 정해 둔다.
+  - `transition: all`을 쓰지 않고, 애니메이션에는 모션 축소 처리를 둔다.
+  - 숫자 열에는 `font-variant-numeric: tabular-nums`를 적용한다.
+
+### Phase 3-L — 무채색 와이어프레임 모드 (선택)
+
+2026-09-26 사용자 요청으로 추가했다. 시각 디자인을 정하기 전에 배치·흐름·문구만 검토하거나, 완성 디자인과 나란히 구조를 비교할 때 쓴다. 사용자가 "무채색", "그레이 와이어프레임", "lo-fi", "로우파이"를 요청하거나 Phase 1.7 화면 검토에서 시각 디자인보다 구조 확인이 먼저라고 판단하면 이 모드로 만든다. 고해상도 화면과 같은 코드를 쓰고 스타일 토큰만 바꾼다.
+
+**규칙**
+
+1. **면·글자·테두리는 회색 단계만 쓴다.** 배경 2단계, 테두리 1단계, 글자 2단계(본문·보조) 정도로 제한한다. 브랜드 색, 장식 색, 그림자, 그라데이션은 쓰지 않는다.
+2. **UI 텍스트는 실제 문구를 그대로 보여 준다.** `content-map.json`의 `VISIBLE_*` 문구를 고해상도 화면과 똑같이 쓴다. 가짜 글(lorem ipsum), 물결선, 회색 막대로 글자를 대신하지 않는다.
+3. **색으로 뜻을 구분하는 요소는 그 색을 남긴다.** 상태 배지, 행 세로선, 경고·오류 표시, 진행 막대, 차트 계열처럼 색이 곧 의미인 요소만 디자인 시스템의 역할 색을 유지하고, 아이콘·라벨도 함께 둔다. 의미 없이 쓴 색은 회색으로 바꾼다.
+4. **이미지·일러스트·지도·차트 그림은 회색 상자로 대신한다.** 실제 크기와 위치를 지키고, 상자 안에 무엇이 들어가는지 한 줄로 적는다(예: "매출 추이 그래프"). 차트에서 계열을 색으로 구분하는 경우는 3번 규칙대로 색을 남긴다.
+5. **글꼴은 한 종류만 쓰되 크기 위계는 그대로 둔다.** 제목·본문·보조 글자의 크기와 굵기 차이가 고해상도와 같아야 정보 위계를 검토할 수 있다.
+6. **동작은 고해상도와 같다.** 클릭, 이동, 펼침, 상태 전이, 예외 데이터 시나리오는 모드와 관계없이 똑같이 동작한다.
+
+**구현**
+
+- 무채색 토큰 파일(`styles/tokens-lofi.css`)을 따로 두고, 문서 루트에 `data-fidelity="lofi"`를 달아 전환한다. 회색 계열 변수만 덮어쓰고 상태 역할 색 변수는 덮어쓰지 않는다.
+- 전환은 주소 표시(`?lofi=1`)나 개발자 전용 제어에서만 한다. 제품 화면에 전환 버튼을 두지 않는다.
+- `manifest.json`의 `fidelity_modes`에 `["hifi", "lofi"]`를 적는다.
+
+**Lint(무채색 모드 추가 항목)**
+
+| 검증 항목 | 통과 조건 |
+|---|---|
+| 채도 있는 색 | 상태 역할 색 변수 밖에서 채도 있는 색이 0건 |
+| 문구 동일성 | 무채색 모드와 고해상도 모드의 화면 문구 집합이 같다 |
+| 의미 색 보존 | 고해상도에서 색으로 구분되던 상태가 무채색 모드에서도 같은 색·아이콘·라벨로 구분된다 |
+| 가짜 글 | lorem·물결선·글자 대신 막대 0건 |
 
 ### Phase 4 — 자체 검증 (Design Lint)
 
-Lint 기준은 단일하다: **생성된 design-system.md §0 Hard Constraints + §7 Accessibility 준수**.
+컨텍스트에 따라 Lint 항목이 다르다.
+
+#### 공통 인터페이스 정책 검증
+
+생성한 UI 문구와 렌더된 화면에서 가운데점 문자(`·`, `•`, `・`, `∙`, `⋅`)로 서로 다른 정보를 연결한 부분을 확인한다. 발견하면 별도 요소·줄바꿈·간격으로 바꾸고 재검증한다. 문서의 목록 표식과 원문 식별자·사용자 데이터는 이 검사의 대상이 아니다.
+
+[적용 계약의 검증 범위](../shared/references/interface-design/review-contract.md)에 따라 `wireframe/design-policy-review.md`의 대상과 실제 화면을 대조한다. 해당하는 폼·표 조작과 모달·메시지 동작을 확인한다. 키보드 접근, 화면 크기 변경, AI 기능의 상태 분기도 해당할 때 검증한다. 정적 검사 통과를 동작 검증으로 대신하지 않는다. [코드 점검 신호](../shared/references/interface-design/code-signals.md)로 결함 후보를 모으되, 디자인 시스템 구현과 실제 동작으로 확정한 것만 결함으로 기록한다. 신호 문서가 지정한 정적 확정 항목 3가지(확대 차단, 붙여넣기 차단, `transition: all`)만 코드로 바로 확정한다. 정책 `1.1` 이상으로 기록한 프로젝트에서는 [적용 계약](../shared/references/interface-design/review-contract.md)의 필수 조작 증거 2가지(포인터 없이 키보드만으로 하는 과업 순회, 데이터 유형별 0건·경계 데이터 렌더)가 없으면 검증을 '미실행'으로 본다. 2026-10-09 파일럿에서 독립 검토를 통과한 화면이 이 두 확인을 하지 않아 필수 규칙 위반 4건을 놓쳤다. 필수 규칙은 구현과 동작 검증을 모두 마쳐야 한다. 검증에 실패하거나 충돌이 해결되지 않으면 해당 범위를 완료로 처리하지 않는다. 권고 미채택은 근거가 있으면 실패로 취급하지 않는다. 이 기준은 무채색 모드에도 적용한다.
+
+#### 검증 결과 처리 — 바로 고칠 것과 물을 것 (2026-10-09 사용자 지시)
+
+Phase 4 자체 검증(정책 적용 기록 갱신, 대비·토큰·초점·키보드·겹침 화면·좁은 화면 확인)과 독립 평가에서 나온 결함은 아래 기준으로 나눈다. 바로 고칠 것을 하나씩 사용자에게 승인받지 않는다.
+
+- **바로 고친다(권고대로, 사용자 확인 없음)**: 정책·요구사항이 바뀌지 않는 결함. 구현이 이미 확정된 설계·정본·화면 확정 기록과 다르게 동작하는 버그(예: 거부한 동의를 다시 묻는 흐름, 첫 연결에만 떠야 할 화면이 매번 뜸), 공통 인터페이스 정책의 필수 규칙 미준수(대비 미달, 비토큰 색, 초점 표시·초점 이동·Escape·Tab 가둠 누락, 좁은 폭에서 잘림), 회귀. 수정 뒤 같은 방법으로 다시 재고, 정책 적용 기록에 발견·수정·재검증 결과를 남긴다.
+- **묻는다(`AskUserQuestion`으로 한 번에 모아)**: (1) 고치려면 PRD·과업 계약·결정 기록·서비스 정책의 내용이 바뀌는 것 — 요구사항을 다른 화면으로 옮기기, 정본과 사용자의 화면 확정이 어긋난 것을 어느 쪽으로 맞출지, 미확정 정책을 정해야 하는 것. (2) 사용자가 화면 검토에서 확정한 디자인 결정과 공통 정책이 부딪혀 둘 중 하나를 바꿔야 하는 것(예: 확정한 밑줄 글자 버튼이 "링크처럼 보이는 실행 버튼" 금지와 충돌). 질문마다 선택지별 결과를 적고 권고안을 첫 번째에 둔다.
+- **순서**: 바로 고칠 것을 먼저 고치고 재검증한다 → 물을 것만 `AskUserQuestion`으로 묻는다 → 답을 정본(결정 기록·PRD·과업 계약)과 화면에 반영한다 → 독립 평가를 다시 받는다. 보고에는 바로 고친 것 목록과 물은 것을 나눠 적는다.
+
+#### 상태·권한·예외 데이터 기능 검증 (공통 필수)
+
+| 검증 항목 | 통과 조건 |
+|---|---|
+| 역할 축소·인증 만료 | 현재 권한으로 메뉴·조회·처리 가능 여부를 다시 계산하고, 이전 화면 상태로 새 조회나 처리를 만들 수 없음 |
+| 미배정 대상 확인 시작 | 클릭 전에는 미배정과 후속 처리 차단이 보이고, 클릭 후에는 현재 사용자가 담당자가 되며 확인 시각과 중복 실행 차단이 보임 |
+| 조회 권한 없음 | 보호 대상 내용과 입력 폼을 렌더하지 않으며 안내 문구만 추가한 상태가 아님 |
+| 조회 가능·실행 권한 없음 | 문맥과 권한 있는 당사자는 확인할 수 있지만 관련 입력·단계 이동·제출 제어가 모두 차단됨 |
+| 권한 있는 당사자 대조 | 소유자·원래 수신자와 현재 사용자가 일치하는 별도 fixture에서는 같은 경로가 정상 동작함 |
+| fixture 실제 소비 | 시나리오 파일의 상태값이 제품 컴포넌트의 렌더링·상태 전이·활성 조건에 연결됨 |
+| 분기 독립성 | 의미가 다른 결과마다 고유 실행 키가 있고 한 실행 키에 상호 배타 결과를 합치지 않음 |
+
+정적 커버리지 수치, 문자열 검색, 안내 문구 존재만으로 위 항목을 통과시키지 않는다. 클릭 전후 DOM이나 렌더 결과와 실제 활성 상태를 확인한다.
+
+#### General 컨텍스트
 
 | 검증 항목 | 위반 시 |
 |---|---|
-| design-system.md §0 Hard Constraints 위반 (radius 스케일 외 값, accent 개수 초과, 본문 크기·그림자·상태 정책 위반 등 — 항목은 생성된 문서가 정의) | 즉시 재생성 (3회까지) |
-| design-system.md 토큰 외 색상 hex/rgb·폰트 사이즈·여백 직접 사용 | 즉시 재생성 |
-| §5 인벤토리 외 컴포넌트를 인벤토리 갱신 없이 사용 | 즉시 재생성 |
-| §7 Accessibility 최소선 위반 (대비 WCAG AA, 터치 타깃 44px, 포커스 링 가시성 — 페르소나 제약 시 상향 값) | 즉시 재생성 |
-| §6 Anti-patterns에 해당하는 패턴 사용 | 즉시 재생성 |
-| 한국어 외 UI 텍스트 (단, 영문 고유명사 제외) | 즉시 재생성 |
+| 확정한 색·글자·간격·모서리·그림자 규칙 위반 | 프로젝트 기준으로 수정 |
+| Gradient를 decorative 배경으로 사용 | 즉시 재생성 |
 | 화면 파일에 모달·다이얼로그·오버레이가 인라인 함수로 정의됨 | 별도 파일로 추출 후 재생성 |
-| UX writing 자가 검증 5단계 미통과 | 즉시 재생성 |
+| Content Lint 또는 의미 평가 미통과 | 즉시 재생성 |
+| 내부 명세·prototype control·PRD marker가 production UI에 노출 | 즉시 재생성 |
+| `content-map.json` 미생성·schema 위반·미승인 visible copy | 즉시 재생성 |
 
 3회 재생성 후에도 위반이 남으면 `prd-builder-auto`를 `wireframe_review` 모드로 호출해 H6 (Design Lint Hard Stop) 발동. 사용자에게 의도된 위반인지 확인 요청.
 
-### Phase 5 — Epic Coverage 검증
+Content Lint는 다음 명령을 먼저 실행한다.
 
-V1 Epic의 포함 범위 중 사용자 상호작용이 필요한 항목이 와이어프레임에 반영됐는지 검증한다. Epic 전체가 화면 하나와 1:1 대응한다고 가정하지 않으며, 사용자 상호작용이 없는 운영·인프라 범위는 화면 coverage에서 제외 사유를 기록한다.
+```bash
+python3 {general-ux-writing}/scripts/audit_visible_copy.py {wireframe-dir} \
+  --content-map {wireframe-dir}/content-map.json \
+  --task-map {working-dir}/task-success-map.json \
+  --manifest {wireframe-dir}/manifest.json \
+  --require-map-coverage
+```
+
+정적 검사가 통과해도 `general-ux-writing/references/evaluation-rubric.md`의 필요성·시점·관점·간결성·복구·신뢰·접근성 평가는 별도로 수행한다.
+
+#### 독립 프로토타입 평가 관문 (필수)
+
+Phase 4 자체 검증 뒤 `references/prototype-evaluator.md`를 전문 읽은 독립 `evaluator` 에이전트에 프로토타입을 전달한다. 평가자에게 생성 과정의 판단이나 기대 판정을 전달하지 않고, Discovery 정본·task success map·예외 데이터·실행 가능한 프로토타입만 제공한다.
+
+공통 정책 정본과 화면별 적용 기록도 판정 입력으로 제공한다. 적용 기록의 승인 출처는 확인하되 생성자의 통과 주장이나 기대 판정은 전달하지 않는다.
+
+- 평가자는 시나리오 개수나 정적 검사 통과를 실제 화면 동작의 증거로 대신할 수 없다.
+- `blocking_findings`가 하나라도 있거나 실행 환경에서 필수 분기를 확인하지 못하면 FAIL이다.
+- FAIL이면 최소 수정 후 같은 평가자 기준으로 재평가한다. `blocking_findings`와 비차단 의견은 위 '검증 결과 처리' 기준으로 나눠, 정책·요구사항이 바뀌지 않는 것은 권고대로 바로 고치고 바뀌는 것만 `AskUserQuestion`으로 묻는다.
+- PASS와 `blocking_findings: 없음`을 받기 전에는 Phase 5나 사람 확인 게이트로 넘어가지 않는다.
+- 독립 `evaluator`를 사용할 수 없는 실행 환경이면 평가를 생략하지 말고 해당 사실을 차단 사유로 보고한다.
+
+### Phase 5 — Task와 기능 Coverage 검증
+
+먼저 task requirement를 양방향 검증한다.
+
+- `content|mixed`: production content map 항목에 연결
+- `interaction|system|mixed`: manifest screen 또는 component에 연결
+- 존재하지 않는 task·requirement 참조: 즉시 실패
+- required requirement 누락: 즉시 실패하고 Phase 1.6 또는 1.7로 복귀
+- task 계약 변경이 필요한 누락: Discovery로 역전파
+
+V1 범위의 모든 기능이 와이어프레임에 반영됐는지 검증.
 
 ```
 function coverage_check():
-    ui_scope = collect_user_interaction_scope(epic_definitions.v1_items)
-    covered_scope = collect_epic_scope_refs(manifest.screens)
-    
-    missing = ui_scope - covered_scope
+    v1_features = solution_scope.v1_items
+    covered_features = collect_feature_refs(manifest.screens)
+
+    missing = v1_features - covered_features
     if missing:
         report_to_user(
-            "V1 Epic에 정의됐으나 와이어프레임에 누락된 사용자 상호작용 범위: " + missing
+            "V1 범위에 정의됐으나 와이어프레임에 누락된 기능: " + missing
         )
 ```
 
@@ -318,34 +597,39 @@ function coverage_check():
 3. 다음 단계 안내:
    - `wireframe-description`으로 컴포넌트 디스크립션 작성
    - `inspection-mode`로 DescTooltip 주입 + 챗봇 모드 활성화
-   - **개발 진행 시 `/ai-dlc` 호출**: ai-dlc가 `prd-flow/{feature-slug}/`를 감지해 `notion-pages/full-prd.md` + `wireframe/*.jsx` + 디스크립션을 `requirements/`(화면은 `requirements/screens/`)로 인테이크하고, 유저스토리→유닛 분할·설계·코드 생성으로 진행한다
+
+`inspection-mode`에는 공통 정책 정본의 버전과 `wireframe/design-policy-review.md`를 전달한다. 공통 정책 대조는 `wireframe-description` 실행 여부와 관계없이 이어진다.
 
 자동 핸드오프 모드면 사용자 확인 없이 다음 스킬 호출. 수동 호출 모드면 사용자 응답 대기.
 
 ## 의존 스킬
 
-| 스킬 | 역할 | 호출 시점 |
-|---|---|---|
-| `design-system-builder` | 프로젝트 전용 `design/design-system.md` 생성 (없을 때) / 갱신 | Phase 0 |
-| `domain-research` | `research/domain-*.md` 캐시 — 정보 설계 정합성 참고 근거 | Phase 1.7 (캐시가 있을 때) |
-| `general-ux-writing` | UX writing 규칙 (7개 섹션) | Phase 0 자동 적재 |
-| `prd-builder-auto` | Design Lint Hard Stop (H6) | Phase 4에서 위반 3회 반복 시 |
-| `wireframe-description` / `inspection-mode` | 디스크립션 작성 / DescTooltip 주입 | Phase 6 핸드오프 |
-| `ai-dlc` | PRD + 와이어프레임 인테이크 → 설계·코드 생성 | Phase 6 핸드오프 (개발 진행 시) |
+| 스킬 | 역할 | 호출 시점 | 컨텍스트 |
+|---|---|---|---|
+| `general-ux-writing` | Content Design workflow + UX writing + Content Lint | Phase 0 자동 적재 | 공통 |
+| `prd-builder-auto` | Design Lint Hard Stop (H6) | Phase 4에서 위반 3회 반복 시 | 공통 |
+| `design-system-builder` | 프로젝트 디자인 시스템, 디자인 원칙, 컴포넌트 라이브러리 | Phase 0 적재(없으면 생성) | 공통 |
+| v0 MCP 도구(외부) | 화면 코드 생성 | Phase 3, `interface_generation`이 `v0`일 때 | 회사 비공개 자산을 쓰지 않는 컨텍스트 |
 
 ## 산출물 (외부 인터페이스)
 
 | 파일 | 소비자 |
 |---|---|
-| `wireframe/App.jsx` + `wireframe/screens/*.jsx` | `wireframe-description` (디스크립션 작성), `inspection-mode` (DescTooltip 주입), `ai-dlc` (requirements/screens/ 인테이크) |
-| `wireframe/manifest.json` | `wireframe-description`, `inspection-mode`, `ai-dlc` (유저스토리-화면 매핑) |
+| `user-flow.md` | Phase 1 화면 도출, `wireframe-description`·`ux-researcher` (스토리·인수 조건·흐름 근거), 향후 `prd-to-tickets` (스토리 단위 티켓) |
+| `wireframe/App.jsx` + `wireframe/screens/*.jsx` | `wireframe-description` (디스크립션 작성), `inspection-mode` (DescTooltip 주입) |
+| `wireframe/manifest.json` | `wireframe-description`, `inspection-mode`, 향후 `prd-to-tickets` (Story-화면 매핑) |
+| `task-success-map.json` 참조 + `requirement_refs` | `ux-researcher` (과업 수행 검증) |
+| `wireframe/content-map.json` | `general-ux-writing`, `ux-researcher` (콘텐츠 coverage·표현 검증) |
+| `wireframe/screen-reviews/*.md` | `wireframe-description` (화면별 정보 구조·데이터 출처·사용자 결정의 근거), 후속 재검토 |
+| `wireframe/design-policy-review.md` | `inspection-mode` (공통 설계 정책 버전·프로젝트 예외·승인 근거·구현·검증 결과 대조) |
 | `wireframe/components/*.jsx` | 화면 간 공유 컴포넌트, 후속 스킬이 참조 |
-| `design/design-system.md` (§5 갱신 시) | 이후 모든 화면 생성·린트·디스크립션 톤의 기준 |
+
+후속 스킬은 manifest.json에서 프로젝트 설정과 디자인 출처를 확인한다.
 
 ## 작성 가드레일
 
 - React 함수 컴포넌트 + Hooks. Class 컴포넌트 금지
-- 외부 의존성 최소화: Tailwind + Radix UI primitives + lucide-react 정도까지. 사내/상용 컴포넌트 라이브러리 import 금지
+- 추가 의존성을 최소화하고 기존 프로젝트의 컴포넌트를 재사용한다.
 - 절대 경로 import 금지 (`@/...` 같은 별칭 없음)
 - 한 파일 500줄 초과 시 컴포넌트 분리
 - 모든 인터랙티브 컴포넌트에 `desc=""` prop 자리 마련 (inspection-mode 연계용)
@@ -356,9 +640,12 @@ function coverage_check():
 
 ### Auto Handoff 모드
 
-prd-builder-discovery가 호출했음을 인지하고 곧장 Phase 0 컨텍스트 적재 → Phase 1 화면 목록 도출까지 자동 진행. 사용자 응답이 필요한 시점은 최대 세 번이다: (design-system.md 신규 생성 시) 디자인 방향 컨펌, Phase 1 화면 목록 확인, Phase 1.7 화면별 정보 설계 컨펌.
+prd-builder-discovery가 호출했음을 인지하고 곧장 Phase 0 컨텍스트 적재 → Phase 0.5 유저 플로우 정리까지 자동 진행. 사용자 응답이 필요한 시점은 Phase 0.5 유저 플로우 확인, Phase 1 화면 목록 확인, Phase 1.7 화면마다 정보 설계 컨펌(화면 수만큼), Phase 1.7 전체 교차 확인이다.
+
+전달된 context.json을 읽고 확정한 디자인을 따른다.
 
 ### Manual Trigger 모드
 
 1. 작업 디렉토리 경로 확인 (없으면 질문)
-2. Phase 0~1 진행 후 화면 목록 확인 질문 (design-system.md가 없으면 그 전에 디자인 방향 컨펌 1회)
+2. 프로젝트 디자인 문서와 과업 목록을 확인한다.
+4. Phase 0~0.5 진행 후 유저 플로우 확인, 이어서 Phase 1 화면 목록 확인 질문

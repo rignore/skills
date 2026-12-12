@@ -1,0 +1,11 @@
+{
+  "_note": "기본 테마. 조직 팩이 있으면 팩의 theme.json으로 이 파일을 덮어쓴다. 색은 6:3:1 — 바탕·카드 60, 먹색·회색 30, 강조 10.",
+  "doc": "문서 이름 · 요약",
+  "brand": "",
+  "font": { "family": "Pretendard Variable", "file": "", "fallback": "\"Apple SD Gothic Neo\", \"Noto Sans KR\", sans-serif" },
+  "color": {
+    "bg": "#F4F6F9", "card": "#FFFFFF", "ink": "#111827", "body": "#4B5563",
+    "muted": "#70737C", "rule": "#E5E8EB", "chip": "#EEF0F3",
+    "accent": "#2563EB", "accentSoft": "#E8F0FE"
+  }
+}

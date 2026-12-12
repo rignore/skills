@@ -20,6 +20,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 - Load `common/session-continuity.md` for session resumption guidance
 - Load `common/content-validation.md` for content validation requirements
 - Load `common/question-format-guide.md` for question formatting rules
+- Load `common/decision-authority.md` for who owns each decision (A structure/policy → user, B technical detail → agent with `rulings.md`, C pass confirmation → machine check, D limit/error → blocked report)
 - Reference these throughout the workflow execution
 
 ## MANDATORY: Extensions Loading (Context-Optimized)
@@ -31,19 +32,21 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 3. Do NOT load full rule files (e.g., `security-baseline.md`) at this stage
 
 **Deferred Rule Loading**:
-- During Requirements Analysis, opt-in prompts from the loaded `*.opt-in.md` files are presented to the user
-- When the user opts IN for an extension, load the corresponding rules file (derived by naming convention) at that point
-- When the user opts OUT, the full rules file is never loaded — saving context
-- Extensions without a matching `*.opt-in.md` file are always enforced — load their rule files immediately at workflow start
+- During Requirements Analysis, only the **Security Baseline** opt-in is asked (security is an A decision per `common/decision-authority.md`). Present it to the user in chat.
+- **Default-on extensions (not asked)**: Test-Driven Development, Property-Based Testing (Partial — pure functions and serialization round-trips only; user decision 2026-10-17 to cap test runtime), Subagent Code Review, and Parallel Construction are technical-detail (B) choices. When `aidlc-state.md` has no configuration for them, record each as `Yes (default)` under `## Extension Configuration`, log the default in `audit.md`, and proceed without asking. The user may still opt one out by saying so; record that as a user decision.
+- When an extension is enabled (by the user or by default), load the corresponding rules file (derived by naming convention) at that point
+- When an extension is disabled, the full rules file is never loaded — saving context
+- Extensions without a matching `*.opt-in.md` file are mandatory workflow rules rather than user choices — load their rule files immediately at workflow start
 
 **Enforcement** (applies only to loaded/enabled extensions):
 - Extension rules are hard constraints, not optional guidance
 - At each stage, the model intelligently evaluates which extension rules are applicable based on the stage's purpose, the artifacts being produced, and the context of the work — enforce only those rules that are relevant
 - Rules that are not applicable to the current stage should be marked as N/A in the compliance summary (this is not a blocking finding)
 - Non-compliance with any applicable enabled extension rule is a **blocking finding** — do NOT present stage completion until resolved
+- **Autonomous CONSTRUCTION**: under the approved autonomy contract there is no per-stage completion message. A blocking extension finding in CONSTRUCTION counts as a failed check in the unit loop (`construction/autonomous-unit-loop.md` §3–§5): it is fixed in the next round, or, if it needs an A decision or the budget runs out, the unit is `blocked` with a report. It is not presented as a user gate
 - When presenting stage completion, include a summary of extension rule compliance (compliant/non-compliant/N/A per rule, with brief rationale for N/A determinations)
 
-**Conditional Enforcement**: Extensions may be conditionally enabled/disabled. See `inception/requirements-analysis.md` for the opt-in mechanism. Before enforcing any extension at ANY stage, check its `Enabled` status in `aidlc-docs/aidlc-state.md` under `## Extension Configuration`. Skip disabled extensions and log the skip in audit.md. Default to enforced if no configuration exists. 
+**Conditional Enforcement**: Extensions may be conditionally enabled/disabled. See `inception/requirements-analysis.md` for the opt-in mechanism. Before enforcing any opt-in extension at ANY stage, check its `Enabled` status in `aidlc-docs/aidlc-state.md` under `## Extension Configuration`. Skip disabled extensions and log the skip in audit.md. If the **Security Baseline** has no configuration, stop at the current decision gate, explain it in the active session, obtain an explicit choice, and let the agent record it; never default security to enabled or disabled. If any other opt-in extension has no configuration, record it as `Yes (default)` and continue (see Deferred Rule Loading). Extensions with no opt-in prompt remain mandatory workflow rules.
 
 ## MANDATORY: Content Validation
 **CRITICAL**: Before creating ANY file, you MUST validate content according to `common/content-validation.md` rules:
@@ -53,13 +56,14 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 - Provide text alternatives for complex visual content
 - Test content parsing compatibility
 
-## MANDATORY: Question File Format
-**CRITICAL**: When asking questions at any phase, you MUST follow question format guidelines.
+## MANDATORY: Decision Dialogue Format
+**CRITICAL**: When asking questions at any phase, you MUST follow the session decision-dialogue guidelines.
 
 **See `common/question-format-guide.md` for complete question formatting rules including**:
-- Multiple choice format (A, B, C, D, E options)
-- [Answer]: tag usage
-- Answer validation and ambiguity resolution
+- Plain-language option explanations and trade-offs in chat
+- Explicit user decisions in the active session
+- Agent-owned Markdown decision records after the response
+- Decision validation and ambiguity resolution
 
 ## MANDATORY: Custom Welcome Message
 **CRITICAL**: When starting ANY software development request, you MUST display the welcome message.
@@ -197,7 +201,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 - Work that benefits from shared team understanding
 - Projects where requirements clarity is valuable
 
-**ASSESSMENT PROCESS**: 
+**ASSESSMENT PROCESS**:
 1. Analyze request complexity and scope
 2. Identify user impact (direct or indirect)
 3. Evaluate business context and stakeholder needs
@@ -207,7 +211,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 **Note**: If Requirements Analysis executed, Stories can reference and build upon those requirements.
 
 **User Stories has two parts within one stage**:
-1. **Part 1 - Planning**: Create story plan with questions, collect answers, analyze for ambiguities, get approval
+1. **Part 1 - Planning**: Present unresolved choices in chat, record decisions in the story plan, analyze for ambiguities, and get approval
 2. **Part 2 - Generation**: Execute approved plan to generate stories and personas
 
 **Execution**:
@@ -217,7 +221,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 4. Load reverse engineering artifacts (if brownfield)
 5. If Requirements exist, reference them when creating stories
 6. Execute at appropriate depth (minimal/standard/comprehensive)
-7. **PART 1 - Planning**: Create story plan with questions, wait for user answers, analyze for ambiguities, get approval
+7. **PART 1 - Planning**: Present unresolved choices in chat, wait for user decisions, write them into the story plan, analyze for ambiguities, and get approval
 8. **PART 2 - Generation**: Execute approved plan to generate stories and personas
 9. **Wait for Explicit Approval**: Follow approval format from user-stories.md detailed steps - DO NOT PROCEED until user confirms
 10. **MANDATORY**: Log user's response in audit.md with complete raw input
@@ -259,8 +263,9 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 2. Load all steps from `inception/application-design.md`
 3. Load reverse engineering artifacts (if brownfield)
 4. Execute at appropriate depth (minimal/standard/comprehensive)
-5. **Wait for Explicit Approval**: Present detailed completion message (see application-design.md for message format) - DO NOT PROCEED until user confirms
-6. **MANDATORY**: Log user's response in audit.md with complete raw input
+5. **MANDATORY**: As soon as the overall structure and decision structure can be drawn, write `architecture-overview.md` (Mermaid), render it to HTML, and show it to the user before asking for approval (see application-design.md step 10-A). If this stage is skipped, do the same at the Workflow Planning gate
+6. **Wait for Explicit Approval**: Present detailed completion message (see application-design.md for message format) - DO NOT PROCEED until user confirms
+7. **MANDATORY**: Log user's response in audit.md with complete raw input
 
 ## Units Generation (CONDITIONAL)
 
@@ -279,7 +284,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 2. Load all steps from `inception/units-generation.md`
 3. Load reverse engineering artifacts (if brownfield)
 4. Execute at appropriate depth (minimal/standard/comprehensive)
-5. **Wait for Explicit Approval**: Present detailed completion message (see units-generation.md for message format) - DO NOT PROCEED until user confirms
+5. **Wait for Explicit Approval**: Present detailed completion message (see units-generation.md for message format) together with the **CONSTRUCTION autonomy contract** (`construction/autonomous-unit-loop.md` §1: unit goal files, verification command table, round/time budget, A list, test tier table) - DO NOT PROCEED until user confirms. One approval covers both; if the user approves the units but declines the contract, CONSTRUCTION runs in supervised mode
 6. **MANDATORY**: Log user's response in audit.md with complete raw input
 
 ---
@@ -301,11 +306,26 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 
 **Note**: Each unit is completed fully (design + code) before moving to the next unit.
 
-**Parallel mode**: If the `parallel-construction` extension is enabled in `aidlc-docs/aidlc-state.md` AND its preconditions hold (git repository, units on distinct code paths), CONSTRUCTION follows the wave-based flow in `extensions/parallel/parallel-construction/parallel-construction.md` (PC-04–PC-08) instead of the sequential per-unit loop below: units in the same dependency wave are designed, planned, and implemented concurrently in isolated worktrees, approval gates are batched per wave, and the orchestrator merges each wave in dependency order. The per-stage rule files (functional-design.md, code-generation.md, …) still govern each unit. If the extension is disabled or its preconditions fail, use the sequential loop below.
+## Autonomous Mode (DEFAULT)
+
+**Applies when** `aidlc-state.md` records `## CONSTRUCTION Mode: autonomous` (the autonomy contract was approved at the Units Generation gate).
+
+1. Load `construction/autonomous-unit-loop.md` and `construction/test-execution.md`, and keep `common/decision-authority.md` in force.
+2. Do **not** present the per-unit Functional Design, NFR Requirements, NFR Design, Infrastructure Design, Code Generation plan, or Code Generation completion gates, and do not present a separate Build and Test gate. Each stage's rule file still defines *what* to produce; the gates in those files apply only in supervised mode.
+3. Per unit, the design stages produce **one** `aidlc-docs/construction/{unit-name}/design.md` (applicable FD / NFR-R / NFR-D / Infra sections). Then plan, implement, run `doneWhen`, run the independent review, and repeat per the loop's round, research, and budget rules.
+4. Technical-detail (B) choices go to `aidlc-docs/construction/{unit-name}/rulings.md`. A items are asked in one batch before units start; an A item found mid-unit, or budget exhaustion, blocks that unit with `blocked-report.md`, and work continues with the next unit.
+5. State lives in `aidlc-docs/construction/unit-state.json` and git, not in the conversation.
+6. When all units of a wave are `passed` or `blocked`, run the full regression once, write and render `design-view.md`, and present the W3 wave gate:
+   - **Wait for Explicit Approval** (W3 wave merge gate): present the blocked bundle with alternatives, the wave's rulings, and `design-view.html`. The user decides each blocked unit and leaves at least one question, which the agent records in `aidlc-docs/construction/{wave}/pm-questions.md`. Merge and start the next wave only after the user's explicit approval. This is the only CONSTRUCTION gate.
+7. Waves come from `unit-of-work-waves.md` when it exists (parallel-construction PC-01); otherwise all units form one wave. With parallel construction enabled and its preconditions met, units of a wave run concurrently in worktrees (PC-04–PC-08); otherwise they run one after another inside the wave.
+
+## Supervised Mode (fallback)
+
+**Applies when** the autonomy contract was not approved. Use the per-stage flow below, unchanged from the original AI-DLC methodology: each stage presents its 2-option completion message and waits for the user's explicit choice. With parallel construction enabled, the wave flow in `extensions/parallel/parallel-construction/parallel-construction.md` replaces the sequential loop and its per-unit gates are batched into the W3 gate.
 
 ---
 
-## Per-Unit Loop (Executes for Each Unit)
+## Per-Unit Loop (Executes for Each Unit — Supervised Mode)
 
 **For each unit of work, execute the following stages in sequence:**
 
@@ -325,10 +345,10 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 2. Load all steps from `construction/functional-design.md`
 3. Execute functional design for this unit
 4. **MANDATORY**: Present standardized 2-option completion message as defined in functional-design.md - DO NOT use emergent 3-option behavior
-5. **Wait for Explicit Approval**: User must choose between "Request Changes" or "Continue to Next Stage" - DO NOT PROCEED until user confirms
+5. **Supervised-mode gate** (skipped in Autonomous Mode): Present both options in the active session with behavior, benefit, cost/risk, and an evidence-conditional recommendation per `common/question-format-guide.md`. Do not mark the stage complete or proceed until the user explicitly chooses.
 6. **MANDATORY**: Log user's response in audit.md with complete raw input
 
-### NFR Requirements (CONDITIONAL, per-unit)
+### Non-Functional Requirements (NFR) (CONDITIONAL, per-unit)
 
 **Execute IF**:
 - Performance requirements exist
@@ -345,7 +365,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 2. Load all steps from `construction/nfr-requirements.md`
 3. Execute NFR assessment for this unit
 4. **MANDATORY**: Present standardized 2-option completion message as defined in nfr-requirements.md - DO NOT use emergent behavior
-5. **Wait for Explicit Approval**: User must choose between "Request Changes" or "Continue to Next Stage" - DO NOT PROCEED until user confirms
+5. **Supervised-mode gate** (skipped in Autonomous Mode): Present both options in the active session with behavior, benefit, cost/risk, and an evidence-conditional recommendation per `common/question-format-guide.md`. Do not mark the stage complete or proceed until the user explicitly chooses.
 6. **MANDATORY**: Log user's response in audit.md with complete raw input
 
 ### NFR Design (CONDITIONAL, per-unit)
@@ -363,7 +383,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 2. Load all steps from `construction/nfr-design.md`
 3. Execute NFR design for this unit
 4. **MANDATORY**: Present standardized 2-option completion message as defined in nfr-design.md - DO NOT use emergent behavior
-5. **Wait for Explicit Approval**: User must choose between "Request Changes" or "Continue to Next Stage" - DO NOT PROCEED until user confirms
+5. **Supervised-mode gate** (skipped in Autonomous Mode): Present both options in the active session with behavior, benefit, cost/risk, and an evidence-conditional recommendation per `common/question-format-guide.md`. Do not mark the stage complete or proceed until the user explicitly chooses.
 6. **MANDATORY**: Log user's response in audit.md with complete raw input
 
 ### Infrastructure Design (CONDITIONAL, per-unit)
@@ -382,7 +402,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 2. Load all steps from `construction/infrastructure-design.md`
 3. Execute infrastructure design for this unit
 4. **MANDATORY**: Present standardized 2-option completion message as defined in infrastructure-design.md - DO NOT use emergent behavior
-5. **Wait for Explicit Approval**: User must choose between "Request Changes" or "Continue to Next Stage" - DO NOT PROCEED until user confirms
+5. **Supervised-mode gate** (skipped in Autonomous Mode): Present both options in the active session with behavior, benefit, cost/risk, and an evidence-conditional recommendation per `common/question-format-guide.md`. Do not mark the stage complete or proceed until the user explicitly chooses.
 6. **MANDATORY**: Log user's response in audit.md with complete raw input
 
 ### Code Generation (ALWAYS EXECUTE, per-unit)
@@ -396,10 +416,10 @@ All subsequent rule detail file references in this document (e.g., `common/proce
 **Execution**:
 1. **MANDATORY**: Log any user input during this stage in audit.md
 2. Load all steps from `construction/code-generation.md`
-3. **PART 1 - Planning**: Create code generation plan with checkboxes, get user approval
+3. **PART 1 - Planning**: Create code generation plan with checkboxes; in supervised mode get user approval (Autonomous Mode: no approval, proceed)
 4. **PART 2 - Generation**: Execute approved plan to generate code for this unit
 5. **MANDATORY**: Present standardized 2-option completion message as defined in code-generation.md - DO NOT use emergent behavior
-6. **Wait for Explicit Approval**: User must choose between "Request Changes" or "Continue to Next Stage" - DO NOT PROCEED until user confirms
+6. **Supervised-mode gate** (skipped in Autonomous Mode, where completion = every `doneWhen` passes and the independent review has 0 Critical): Present both options in the active session with behavior, benefit, cost/risk, and an evidence-conditional recommendation per `common/question-format-guide.md`. Do not mark the stage complete or proceed until the user explicitly chooses.
 7. **MANDATORY**: Log user's response in audit.md with complete raw input
 
 ---
@@ -415,7 +435,7 @@ All subsequent rule detail file references in this document (e.g., `common/proce
    - Performance test instructions (if applicable)
    - Additional test instructions as needed (contract tests, security tests, e2e tests)
 4. Create instruction files in build-and-test/ subdirectory: build-instructions.md, unit-test-instructions.md, integration-test-instructions.md, performance-test-instructions.md, build-and-test-summary.md
-5. **Wait for Explicit Approval**: Ask: "**Build and test instructions complete. Ready to proceed to Operations stage?**" - DO NOT PROCEED until user confirms
+5. **Supervised-mode gate** (Autonomous Mode: no separate gate — Build and Test runs as the full-regression tier of each wave and its results are presented at the W3 wave gate): Use the explained `Request Changes` / `Approve & Continue` session gate from `construction/build-and-test.md` and `common/question-format-guide.md`, including behavior, benefit, cost/risk, and an evidence-conditional recommendation. Do not mark the stage complete or proceed until the user explicitly chooses.
 6. **MANDATORY**: Log user's response in audit.md with complete raw input
 
 ---
@@ -456,7 +476,7 @@ The Operations stage will eventually include:
   - **CRITICAL**: Log every interaction, not just approvals
 - **Quality Focus**: Complex changes get full treatment, simple changes stay efficient
 - **Content Validation**: Always validate content before file creation per content-validation.md rules
-- **NO EMERGENT BEHAVIOR**: Construction phases MUST use standardized 2-option completion messages as defined in their respective rule files. DO NOT create 3-option menus or other emergent navigation patterns.
+- **NO EMERGENT BEHAVIOR** (INCEPTION scope): INCEPTION stages MUST use the standardized completion messages defined in their respective rule files. DO NOT create 3-option menus or other emergent navigation patterns. In CONSTRUCTION this rule does not create gates: Autonomous Mode presents no stage completion menus, and the supervised fallback uses each construction rule file's own 2-option message.
 
 ## MANDATORY: Plan-Level Checkbox Enforcement
 
@@ -474,10 +494,11 @@ The Operations stage will eventually include:
 ## Prompts Logging Requirements
 - **MANDATORY**: Log EVERY user input (prompts, questions, responses) with timestamp in audit.md
 - **MANDATORY**: Capture user's COMPLETE RAW INPUT exactly as provided (never summarize)
-- **MANDATORY**: Log every approval prompt with timestamp before asking the user
+- **MANDATORY**: Log, with timestamp, every question actually put to the user: INCEPTION gate prompts, batched A questions (`common/decision-authority.md` §3), and the W3 wave gate prompt
+- **MANDATORY**: Log every blocked report (unit, cause type, path to `blocked-report.md`) when it is written, and a pointer to new `rulings.md` entries per unit (the rulings themselves stay in `rulings.md`, not copied into audit.md)
 - **MANDATORY**: Record every user response with timestamp after receiving it
-- **CRITICAL**: ALWAYS append changes to EDIT audit.md file, NEVER use tools and commands that completely overwrite its contents
-- **CRITICAL**: NEVER use file writing tools and commands that overwrite the entire contents of audit.md, as this causes duplication
+- **CRITICAL**: ALWAYS append one new entry at the end of audit.md. Never modify, delete, reorder, or rewrite any prior byte or entry.
+- **CRITICAL**: Use an append-safe patch whose context is the current end of file; never reconstruct or overwrite the whole file.
 - Use ISO 8601 format for timestamps (YYYY-MM-DDTHH:MM:SSZ)
 - Include stage context for each entry
 
@@ -497,7 +518,7 @@ The Operations stage will eventually include:
 ✅ CORRECT:
 
 1. Read the audit.md file
-2. Append/Edit the file to make changes
+2. Append one new entry at the current end of file without changing prior content
 
 ❌ WRONG:
 
@@ -516,15 +537,25 @@ The Operations stage will eventually include:
 │   │   ├── reverse-engineering/    # Brownfield only
 │   │   ├── requirements/
 │   │   ├── user-stories/
-│   │   └── application-design/
+│   │   └── application-design/     # includes architecture-overview.md (+ rendered .html), shown to the user before the gate
 │   ├── construction/               # 🟢 CONSTRUCTION PHASE
 │   │   ├── plans/
+│   │   ├── autonomy-contract.md    # Approved at Units Generation (autonomous mode)
+│   │   ├── unit-state.json         # Machine state of the unit loop (autonomous mode)
 │   │   ├── {unit-name}/
-│   │   │   ├── functional-design/
-│   │   │   ├── nfr-requirements/
-│   │   │   ├── nfr-design/
-│   │   │   ├── infrastructure-design/
-│   │   │   └── code/               # Markdown summaries only
+│   │   │   ├── goal.json           # doneWhen, allowedPaths, budget (autonomous mode)
+│   │   │   ├── design.md           # Merged FD/NFR/Infra design (autonomous mode)
+│   │   │   ├── rulings.md          # B decisions ledger (autonomous mode)
+│   │   │   ├── research-notes.md   # One entry per failed round (autonomous mode)
+│   │   │   ├── blocked-report.md   # Only when the unit is blocked
+│   │   │   ├── functional-design/  # Supervised mode
+│   │   │   ├── nfr-requirements/   # Supervised mode
+│   │   │   ├── nfr-design/         # Supervised mode
+│   │   │   ├── infrastructure-design/  # Supervised mode
+│   │   │   └── code/               # Markdown summaries + review-report.md
+│   │   ├── {wave}/
+│   │   │   ├── design-view.md      # PM design view (+ rendered design-view.html)
+│   │   │   └── pm-questions.md     # PM questions from the W3 gate and answers
 │   │   └── build-and-test/
 │   ├── operations/                 # 🟡 OPERATIONS PHASE (placeholder)
 │   ├── aidlc-state.md

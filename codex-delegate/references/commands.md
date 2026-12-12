@@ -21,7 +21,7 @@ cd ../<리포>-t<N>
 # 의존성 설치 (프로젝트별 — manager 예시: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts)
 
 # 위임 — SPEC 파일을 통째로 프롬프트에. Bash run_in_background: true로 감쌀 것
-codex exec --sandbox workspace-write "$(cat <SPEC파일>)"
+codex exec --sandbox workspace-write "$(cat <SPEC파일>)" < /dev/null   # stdin을 닫지 않으면 입력 대기로 멈춘다 (pitfalls #11)
 
 # 완료 후 순서: 검토자가 typecheck·테스트 직접 재실행 → 검토자가 커밋(pitfalls #7)
 # → main 병합 → worktree 정리 → 다음 태스크는 갱신된 main에서 worktree를 딴다

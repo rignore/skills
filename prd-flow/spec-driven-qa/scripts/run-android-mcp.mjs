@@ -275,8 +275,10 @@ function validateRequest(request, runbook, binding, preflightOnly) {
 function nativeAction(step) {
   const args = step.provider_args;
   switch (step.action) {
-    case "launch": return { type: "launch" };
+    case "launch":
+      return args.activity === undefined ? { type: "launch" } : { type: "launch", activity: args.activity };
     case "back": return { type: "back" };
+    case "open_notifications": return { type: "open_notifications" };
     case "wait_for": return { type: "wait_for", target: cloneJson(args.locator), state: args.state };
     case "tap": return { type: "tap", target: cloneJson(args.locator) };
     case "fill": return { type: "fill", target: cloneJson(args.locator), value: args.value };
@@ -451,8 +453,18 @@ function buildOutput({ request, runbook, binding, artifact, artifactMeta, runtim
       refs.push(logId);
       if (step.action === "wait_for") {
         const locatorId = `step-${step.id}-locator`;
-        evidence.push(evidenceItem(locatorId, "locator_result", { locator: cloneJson(step.provider_args.locator), expected_state: step.provider_args.state, outcome: observed.state === "passed" ? "matched" : "not_matched" }, timestamp));
-        refs.push(locatorId);
+        const { locator, state } = step.provider_args;
+        const record = { locator: cloneJson(locator), expected_state: state, outcome: observed.state === "passed" ? "matched" : "not_matched" };
+        const attributeWait = ["enabled", "disabled", "checked", "unchecked"].includes(state);
+        const hasAttribute = Object.hasOwn(observed, "attribute_name") && Object.hasOwn(observed, "attribute_value");
+        if (!attributeWait || hasAttribute) {
+          if (attributeWait) {
+            record.attribute_name = observed.attribute_name;
+            record.attribute_value = observed.attribute_value;
+          }
+          evidence.push(evidenceItem(locatorId, "locator_result", record, timestamp));
+          refs.push(locatorId);
+        }
       }
     }
     const status = !observed ? "not_started" : observed.state === "passed" ? "completed" : "error";

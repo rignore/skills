@@ -1,11 +1,16 @@
 # Status
 
-업데이트: 2026-10-14
+업데이트: 2026-12-12
 
 ## Completed
 
+- 2026-12-12 범용 스킬과 [공통 검색](references/skill-search.md)을 갱신했다. 기획·티켓·검증·발표·사업계획 관련 8개 스킬에서 한 폴더씩 Markdown 근거를 찾는다. 검색 순위와 기존 전수 검증을 분리했다. 배포 대상과 외부 스킬 출처는 [목록](docs/skills.md)에서 확인한다. 검색·기획·디자인·QA 관련 테스트 574개가 통과했고 10개는 실행 조건에 따라 건너뛰었다.
+
 - [x] Full PRD 형식·KPI 3개와 측정 방법·의미 중심 Epic 소제목 정책을 반영하고 활성 1-Pager 경로를 제거했다. [변경 기록](prd-flow/shared/references/revision-log.md)을 따른다. 공통 경로의 승인된 정책만 최신 원격 기준으로 배포한다.
 
+- [x] [`speaker-notes`](speaker-notes/SKILL.md) 발표 노트 스킬 신설(2026-10-18). 완성된 덱에 논리 구조 정리, 장별 디스크립션, 발표자 말투 노트를 섹션 단위로 넣는 절차다. deck-builder와는 문체 계약이 반대라 별도 스킬로 두고 deck-builder에는 안내 한 줄만 넣었다. 발표자 말투는 별도로 관리하는 비공개 팩에 둔다. 공개 안전 점검 통과.
+- [x] 사용자 스킬의 공통 관리·조회 경로를 `~/.agents/skills`로 Codex·Claude Code 전역 지침에 명시했다. `collaborative-writing`은 공통 경로에서 이 저장소의 원본으로 연결하고 두 도구의 등록 링크도 공통 경로로 통일했다. 세 경로의 동일 원본 참조와 전역 지침의 기존 내용 보존을 검증했다.
+- [x] [`collaborative-writing`](collaborative-writing/SKILL.md) 범용 협업 글쓰기 스킬 작성 및 Codex 등록 완료. 아티클·커리어·기획 및 사업 문서 기준, 부분별 피드백·확정 관리와 용도 전환을 포함한다. 문서 변환·이미지 제작·게시는 별도 작업으로 분리했다. `quick_validate.py`, 참조 링크·UI 메타데이터·등록 경로 검증을 통과했다.
 - [x] `ai-hackathon-runner`를 특정 대회에 종속되지 않는 AI 해커톤·프로토타입 대회 실행 프로토콜로 일반화하고 `rignore/skills` 원격 `main`에 배포
 - [x] 스킬명·폴더명·등록 링크·README 자기참조를 `ai-hackathon-runner`로 통일
 - [x] Context, Problem Definition, Human Judgment, Scaffolding, Verification, Evidence, Taste, Mock Judge, submission safety, handoff 반영
@@ -24,25 +29,15 @@
 - [x] Spec-driven QA Agent 전체 변경을 `rignore/skills` 원격 `main`에 배포
 - [x] `prd-flow/data-scientist` evidence-pack·explore·hypothesis 분석 스킬을 `rignore/skills` 원격 `main`에 배포
 - [x] `prd-builder-discovery`에 `data-scientist` evidence-pack 선행 분석·Gate 1 근거 연계 규칙 동기화
-- [x] Full PRD 기능 요구사항을 `EP-` Epic 단위로 통일하고 Epic 분리 기준·PRD와 티켓의 경계·이름 원칙·권장 작성 수준 반영
-- [x] `prd-flow`의 PRD 생성·Notion 투영·동기화·티켓화·wireframe 연계가 Epic 정본을 사용하도록 갱신하고 검증
 
-- [x] Spec-driven QA 스킬을 Claude Code·Codex·Gemini에 등록(2026-10-13). 공통 경로 `~/.agents/skills/prd-flow/spec-driven-qa`가 이 저장소의 `prd-flow/spec-driven-qa`를 가리키는 링크이고, 세 도구의 등록 위치가 그 공통 경로를 가리킨다. 그전에는 어느 도구에서도 스킬이 보이지 않아 2026-09-06 QA를 손으로 했다.
-- [x] 팀 배포(2026-10-14): 이 스킬을 사내 스킬 저장소 자동 동기화 목록과 팀 설치 스크립트에 넣었다. 회사 환경에 맞는 접속 주소·로그인 상태·기록 방법은 별도 환경 팩(`spec-driven-qa-pack-idb`, 사내 전용)이 정하고, 이 저장소의 본문에는 회사 내용을 넣지 않는다.
-- [x] 로그인 뒤 화면 검증(2026-10-14): `run-web-playwright.mjs`에 `--storage-state <파일>` 옵션을 추가했다. 사람이 로그인한 뒤 저장한 Playwright storageState 파일을 브라우저 컨텍스트에 넣어 재생하고, 결과에는 `storage_state: preserved|fresh`만 남긴다. 파일이 없으면 브라우저를 띄우기 전에 `not_started`로 끝나 판정이 `blocked`가 된다. 로컬 쿠키 서버로 fresh/preserved 재생을 비교하는 테스트를 넣었다.
-- [x] 같은 종류 증거 구분(2026-10-14): 한 단계 뒤에 같은 종류(`dom_state`) 증거를 두 규칙이 수집하면 judge가 후보 2개를 골라내지 못해 `not_evaluated`가 되던 결함을 고쳤다. 실행기가 계획된 증거에 `oracle_rule_id`를 붙이고 judge가 그 값으로 거른다. 표식이 없는 옛 결과는 종류로만 고르던 동작을 유지한다.
-- [x] Spec-driven QA `SKILL.md`에 요소의 부재와 숨김을 구분해 증명하는 규칙을 올림(2026-10-13, 커밋 전). 부재는 `locator_result`의 `/count equals 0`으로, 숨김은 `count` 1 이상과 `visible: false`를 함께 확인한다. `absent` 연산자는 JSON 경로가 없는지를 보므로 `/count`에는 쓰지 않는다.
 ## Pending
 
+- [ ] `speaker-notes`를 다음 실제 덱에 적용해 Phase 1~3이 순서대로 작동하는지 확인하고, 보완이 필요한 항목을 기록한다. 말투 팩은 배포 대상이 아니다.
+- [ ] `collaborative-writing`의 [행동 검증 사례](collaborative-writing/references/behavior-cases.md)를 실제 집필 요청에 적용해 범위 보존·사실 보존·확정 후 이어쓰기를 확인한다. 사례 10개는 작성됐으며 별도 행동 실행 시험은 미실행이다.
 - [ ] 실제 해커톤 입력으로 forward test 후 시간 배분·Mock Judge rubric 보정
 - [ ] Spec-driven QA P4의 실제 독립 label 30건 이상으로 Cohen's κ 0.6 이상과 자동 Pass precision 기준 확인
 - [ ] Spec-driven QA P6의 staging 환경에서 read-only artifact root와 validator hash를 설정하고 실제 Notion Done 전이 smoke test 실행
 - [ ] iOS XCUITest provider 구현
-- [ ] Spec-driven QA 보완 검토 4건(2026-10-13 검토, 반영 여부는 사람이 정한다). 2026-09-06에 이 스킬 없이 손으로 한 QA의 경험을 계약 문서와 대조해 나온 항목이다.
-  - 사람이 정한 사양 충돌 결정을 적는 자리: 판정 규약은 "우선순위가 따로 명시되지 않았다면 Judge가 고르지 않는다"고 쓰지만 명시할 입력이 없어, 사람이 한 번 정한 충돌도 매번 `conflict`로 다시 올라온다. 검토 결론은 결정을 판정 단계가 아니라 시나리오 승인 전에 반영하는 것이다. 판정 단계에서 진 쪽 검사를 빼면 완료된 결과가 모든 oracle 규칙을 정확히 한 번씩 덮어야 한다는 검증 규칙(`E_ORACLE_RESULT_COVERAGE_INVALID`)에 걸리고, 이긴 쪽 사양을 검사하는 규칙도 생기지 않는다. 결정을 적는 형태는 미정이다. 후보는 결정 문서를 별도 source로 bundle에 넣는 방식과 anchor에 선택 관계 필드를 두는 방식 2가지다.
-  - 나중 결정이 앞 사양을 덮어쓴 관계: 위 항목과 묶어 다룬다. 날짜 순서로 추론하지 않고 명시된 결정만 따른다.
-  - `shared_test` 환경의 판정 규칙: 격리 환경에만 규칙이 있다. 검토 결론은 연산자 종류로 가르지 않고, 검사 대상 데이터의 범위를 시나리오에 적은 뒤 Judge가 식별자를 결정론적으로 대조하는 방향이다. 지금 Judge는 실행 식별자를 보지 않는다.
-  - 충돌 후보를 찾는 보조 도구: `source-conflicts-v1`을 받는 쪽만 있고 만드는 쪽이 없다. 같은 expectation이 함께 인용한 anchor 쌍을 열거하는 작은 도구와 시나리오 초안 단계의 사람 검토 중 어느 쪽이 나은지 근거가 없어 보류한다.
 - [ ] Direct Notion Done 변경을 찾는 reconcile 정책 구현
 
 ## Spec-driven QA 현재 상태

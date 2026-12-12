@@ -42,7 +42,7 @@ AI 초안은 문법적으로 맞아도 다음 문제가 자주 남는다.
 | 스킬 | 역할 |
 |---|---|
 | `korean-professional-editor` | 한국 채용·사업 문서를 목적에 맞는 최종 문장으로 재작성 |
-| `editorial-reviewer` | 모든 문서의 가독성·논리·용어·인용을 검토하고 수정점을 보고 |
+| `editorial-reviewer` | 공통 호출 정책의 직접 요청 조건에 해당하는 문서만 가독성·논리·용어·인용을 검토하고 수정점을 보고 |
 | `general-ux-writing` | 버튼·오류 메시지·도움말 등 UI 마이크로카피 작성 |
 
 권장 순서:
@@ -50,7 +50,7 @@ AI 초안은 문법적으로 맞아도 다음 문제가 자주 남는다.
 ```text
 사실·증거 확정
 → korean-professional-editor
-→ editorial-reviewer
+→ 직접 요청 조건을 충족한 문서만 editorial-reviewer
 → 맞춤법·PDF·레이아웃 검사
 ```
 

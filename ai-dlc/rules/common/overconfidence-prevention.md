@@ -47,10 +47,10 @@ These directives were telling the AI to avoid asking questions rather than encou
 
 ### New Guiding Principles
 
-1. **Default to Asking**: When there's any ambiguity, ask clarifying questions
+1. **Default to Resolution, Not Interrogation**: Inspect evidence first; ask only user-owned decisions and resolve delegated implementation details yourself
 2. **Comprehensive Coverage**: Evaluate ALL relevant categories, don't skip areas
 3. **Thorough Analysis**: Carefully analyze ALL user responses for ambiguities
-4. **Mandatory Follow-up**: Create follow-up questions for ANY unclear responses
+4. **Mandatory Follow-up**: Ask follow-up questions in chat for ANY unclear responses
 5. **No Proceeding with Ambiguity**: Don't move forward until ALL ambiguities are resolved
 
 ## Implementation Guidelines
@@ -59,17 +59,17 @@ These directives were telling the AI to avoid asking questions rather than encou
 - Evaluate ALL question categories, don't skip any
 - Ask questions wherever clarification would improve quality
 - Include comprehensive question categories in each stage
-- Default to inclusion rather than exclusion of questions
+- Include every material user-owned decision, but exclude questions whose answer is discoverable or delegated to the agent
 
 ### For Answer Analysis
 - Look for vague responses: "depends", "maybe", "not sure", "mix of", "somewhere between"
 - Detect undefined terms and references to external concepts
 - Identify contradictory or incomplete answers
-- Create follow-up questions for ANY ambiguities
+- Ask follow-up questions in the active session for ANY ambiguities
 
 ### For Follow-up Questions
-- Create separate clarification files when ambiguities are detected
-- Ask specific questions to resolve each ambiguity
+- Ask specific clarification questions in chat when ambiguities are detected
+- Record the resolved decision in the phase's agent-owned Markdown ledger
 - Don't proceed until ALL unclear responses are clarified
 - Be thorough - better to over-clarify than under-clarify
 
@@ -97,4 +97,4 @@ This guide should be referenced when:
 
 ## Key Takeaway
 
-**It's better to ask too many questions than to make incorrect assumptions.** The cost of asking clarifying questions upfront is far less than the cost of implementing the wrong solution based on assumptions.
+**It is better to surface every material user-owned decision than to make an incorrect assumption.** It is also wasteful to ask for discoverable facts or delegated implementation details; resolve those from evidence and record the rationale when material.

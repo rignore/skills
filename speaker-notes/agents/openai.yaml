@@ -1,0 +1,4 @@
+interface:
+  display_name: "발표 노트"
+  short_description: "완성된 장표의 논리 흐름을 잡고 발표자 말투로 장별 노트를 섹션 단위로 작성"
+  default_prompt: "$speaker-notes 이 덱의 논리 구조부터 정리하고, 장별 디스크립션을 거쳐 내 말투로 섹션별 발표 노트를 넣어줘."

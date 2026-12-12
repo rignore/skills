@@ -1,0 +1,27 @@
+{
+  "name": "doc-video",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "narration": "node scripts/extract-narration.mjs",
+    "tts": "node scripts/tts.mjs",
+    "verify": "node scripts/verify-stt.mjs",
+    "sheet": "node scripts/contact-sheet.mjs",
+    "render": "remotion render src/index.ts DocVideo out/video.mp4"
+  },
+  "dependencies": {
+    "@remotion/captions": "^4.0.399",
+    "@remotion/cli": "^4.0.399",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "remotion": "^4.0.399"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9"
+  }
+}

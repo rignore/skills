@@ -32,7 +32,7 @@ The model considers these factors when determining appropriate detail:
 ## Example: Requirements Analysis Artifacts
 
 **All scenarios create the same artifacts**:
-- `requirement-verification-questions.md` (if needed)
+- `requirement-verification-questions.md` (agent-owned decision ledger, if decisions were needed)
 - `requirements.md`
 
 **Note**: User's initial request is captured in `audit.md` (no separate user-intent.md needed)
@@ -40,11 +40,11 @@ The model considers these factors when determining appropriate detail:
 **Detail level varies by complexity**:
 
 ### Simple Scenario (Bug Fix)
-- **requirement-verification-questions.md**: necessary clarifying questions
+- **requirement-verification-questions.md**: concise record of decisions elicited in chat
 - **requirements.md**: Concise functional requirement, minimal sections
 
 ### Complex Scenario (System Migration)
-- **requirement-verification-questions.md**: Multiple rounds, 10+ questions
+- **requirement-verification-questions.md**: Multiple rounds of chat decisions with context, options, rationale, and consequences recorded by the agent
 - **requirements.md**: Comprehensive functional + non-functional requirements, traceability, acceptance criteria
 
 ## Example: Application Design Artifacts

@@ -1,6 +1,21 @@
 # skills
 
-Claude Code 스킬(`SKILL.md`) 모음. 특정 회사·제품에 결합되지 않고 어떤 프로젝트에서든 동작하도록 일반화한 범용 스킬 세트다.
+Codex·Claude Code 등에서 사용하는 스킬(`SKILL.md`) 모음. 특정 회사·제품에 결합되지 않고 어떤 프로젝트에서든 동작하도록 일반화한 범용 스킬 세트다.
+
+[전체 스킬과 출처](docs/skills.md) · [제품 기획 절차](prd-flow/README.md) · [로컬 문서 검색](references/skill-search.md)
+
+## 공통 문서 검색
+
+Python 3.9 이상에서 추가 패키지 없이 실행한다. 저장소 루트에서 다음 명령으로 기획 지침을 검색한다.
+
+```sh
+export SKILLS_ROOT="$(pwd -P)"
+python3 -B "$SKILLS_ROOT/bin/skill_search.py" --source prd "사용자 과업" -n 3
+```
+
+분야별 자료는 `prd`, `biz`, `rnd`, `deck` 중 하나를 고른다. 특정 기능의 원문을 찾을 때는 `--source prd` 대신 `--root "<기능 폴더>"`를 사용한다. 검색 결과의 파일과 줄 번호로 원문을 확인한다. 제품 디자인 검색은 [UI UX Pro Max](ui-ux-pro-max/SKILL.md)가 별도로 담당한다.
+
+## 주요 스킬
 
 | 그룹 | 무엇을 하나 | 진입점 |
 |---|---|---|
@@ -12,6 +27,7 @@ Claude Code 스킬(`SKILL.md`) 모음. 특정 회사·제품에 결합되지 않
 | [`bizplan-builder/`](bizplan-builder/) | B2B SaaS·AI 에이전트·IIoT 신사업 사업계획서를 4개 Phase로 나누어 VC·컨설팅 펌 수준의 전문가 페르소나와 정량 가드레일로 검증하며 작성 | "사업계획서 작성" / "BP 만들어" |
 | [`rnd-proposal-reviewer/`](rnd-proposal-reviewer/) | 정부 R&D 지원사업 제안서를 7인 전문가 페르소나로 검토해 고득점·Auto-fail 방지를 돕는 4단계 Fail-Safe 워크플로우 | "R&D 사업계획서 검토" / "IRIS 제안서" |
 | [`editorial-reviewer/`](editorial-reviewer/) | 문서의 가독성·용어 일관성·논리 흐름·인용 사실을 검토(전략·기능 타당성이 아닌 "잘 쓰여졌는가") | "가독성 검토" / "문서 리뷰" |
+| [`collaborative-writing/`](collaborative-writing/) | 아티클·커리어·기획·사업 문서의 목적과 목소리를 유지하며 부분별 작성·수정·확정과 용도 전환을 진행 | "부분별로 함께 작성" / "이어서 써줘" / `$collaborative-writing` |
 | [`korean-professional-editor/`](korean-professional-editor/) | IR·제품·브랜드 소개 문구의 AI·번역투를 걷어내고 한국 비즈니스 문체에 맞는 최종 문장으로 재작성 | "AI 티 빼줘" / 자연스럽게 작성해줘" |
 | [`meeting-minutes-writer/`](meeting-minutes-writer/) | STT 변환 텍스트에서 STT 오변환을 맥락으로 보정해 회의록을 작성 | "회의록 작성" / "STT 파일로 회의록" |
 | [`paper-easy-reader/`](paper-easy-reader/) | 영어 학술 논문을 전문 용어는 보존하고 문장 구조만 쉬운 한국어로 변환 | "논문 번역해줘" / "쉽게 읽히게" |
@@ -33,7 +49,7 @@ prd-builder-discovery ──── 거시 게이트(문제·페르소나 → 솔
   ▼
 prd-to-wireframe ────────── PRD → React JSX 와이어프레임
   │        │
-  │        └─ design-system-builder ─ 페르소나·요구사항 기반 레퍼런스를 웹 리서치해
+  │        └─ design-system-builder ─ 사용자 과업에 맞는 디자인 후보를 검색해
   │                                   프로젝트 전용 디자인 시스템 생성
   ▼
 wireframe-description ───── 와이어프레임이 못 보여주는 정책·로직을 화면 설계서로 문서화

@@ -6,7 +6,9 @@ This extension organizes the system's units of work into dependency-ordered **ex
 
 **Scope**: This extension spans two stages.
 - **Units Generation** (PC-01–PC-03): produce the wave schedule and inter-unit interface contracts (planning artifacts).
-- **CONSTRUCTION** (PC-04–PC-08): replace `workflow.md`'s sequential per-unit loop with wave-based parallel execution, isolated worktrees, batched approval gates, orchestrator-only shared-state writes, and frozen-contract enforcement.
+- **CONSTRUCTION** (PC-04–PC-08): replace `workflow.md`'s sequential per-unit loop with wave-based parallel execution, isolated worktrees, a single W3 wave gate, orchestrator-only shared-state writes, and frozen-contract enforcement.
+
+**Autonomy redesign (2026-10-17)**: PC-02, PC-05, PC-06, and PC-08 were revised by `docs/plans/autonomy-redesign-2026-10-17.md`. Contract changes are classified by `common/decision-authority.md` §5 (meaning or callers = A, field-level = B), the only wave gate is W3, and a STOP is replaced by "A → unit blocked with report; B → ruling, then proceed". Inside each unit, `construction/autonomous-unit-loop.md` governs design, rounds, and completion.
 
 **Precondition**: Parallel execution requires a git repository and a workspace where each unit maps to a distinct code path (per `construction/code-generation.md` greenfield multi-unit structure). If those preconditions do not hold, the extension falls back to sequential execution (see PC-05 preflight) — the planning artifacts (PC-01–03) are still produced, but CONSTRUCTION runs the default `workflow.md` loop.
 
@@ -20,7 +22,9 @@ A **blocking parallel-construction finding** means:
 3. The model MUST present only the "Request Changes" option with a clear explanation of what needs to change
 4. The finding MUST be logged in `aidlc-docs/audit.md` with the PC rule ID, description, and stage context
 
-If this extension is enabled but the system decomposes into a single unit (no inter-unit dependencies and no boundaries to contract), rules PC-01 and PC-02 are marked **N/A**, PC-03 is trivially satisfied, and PC-04–PC-08 still apply but collapse: the single unit's design stages are batched into one W1 gate (PC-06's W1/W2/W3 gates still hold), and PC-05's merge step is a no-op because PC-08 lets the main session implement the sole unit directly on base without a worktree. This is not a blocking finding. Note this is **not identical** to the sequential per-stage flow (it presents three batched wave gates, not the up-to-six per-stage gates) — it only removes the parallel/worktree overhead.
+At Units Generation (INCEPTION) this behavior holds as written. In autonomous CONSTRUCTION there are no stage completion messages: a blocking finding is a failed check for the affected unit (fixed in the unit loop), or, when resolving it needs an A decision, the unit is set `blocked` with `blocked-report.md` and raised at the W3 gate.
+
+If this extension is enabled but the system decomposes into a single unit (no inter-unit dependencies and no boundaries to contract), rules PC-01 and PC-02 are marked **N/A**, PC-03 is trivially satisfied, and PC-04–PC-08 still apply but collapse: the single unit runs the unit loop and the wave ends at the single W3 gate (PC-06), and PC-05's merge step is a no-op because PC-08 lets the main session implement the sole unit directly on base without a worktree. This is not a blocking finding. Note this is **not identical** to the sequential per-stage flow (it presents one wave gate, not the up-to-six per-stage gates) — it only removes the parallel/worktree overhead.
 
 ### Default Enforcement
 
@@ -72,7 +76,10 @@ Each contract entry MUST record:
 - **Consuming unit(s)**: the unit(s) that depend on it
 - **Interface**: the method signature, API endpoint, event, or shared data model
 - **Input / output types**: the data shapes crossing the boundary
-- **Stability note**: this contract is **frozen** for the duration of construction — a unit may not unilaterally change a contract it provides; a change requires returning to Application Design / Units Generation and re-approving. PC-08 enforces this against parallel subagents.
+- **Stability note**: this contract is **frozen** for the duration of construction with the classification of `common/decision-authority.md` §5:
+  - A change to the interface's **meaning** or to its **callers** (new or removed consumer, provider moving to another unit) is an **A** decision: the unit is set `blocked` with `blocked-report.md`, and the change is decided by the user at the next batched A question or the W3 gate (returning to Application Design / Units Generation if needed).
+  - Adding an optional field, making a field nullable, fixing the exact error code or error shape, or tightening a type every caller already satisfies is a **B** decision: the orchestrator updates this file, records a ruling in every affected unit's `rulings.md`, and construction continues. No re-approval is requested.
+  - When unsure whether a change alters meaning, treat it as A. PC-08 enforces this against parallel subagents.
 
 **Verification**:
 - `unit-interface-contracts.md` exists and every inter-unit dependency in `unit-of-work-dependency.md` is backed by at least one contract entry (a dependency with no contract is a gap)
@@ -100,10 +107,10 @@ Each contract entry MUST record:
 
 **Rule**: When preconditions hold (PC-05 preflight passes), CONSTRUCTION executes wave by wave using `unit-of-work-waves.md`, replacing the sequential per-unit loop in `workflow.md`. For each wave, in order:
 
-1. **Design (parallel)**: run the applicable design stages (Functional Design, NFR Requirements, NFR Design, Infrastructure Design — CONDITIONAL exactly as in the sequential flow) for every unit in the wave concurrently (PC-08 dispatch). Present them together at Gate W1 (PC-06).
-2. **Code planning (parallel)**: create each unit's code generation plan (with TDD step ordering if TDD is enabled) concurrently. Present together at Gate W2.
+1. **Design (parallel)**: run the applicable design stages (Functional Design, NFR Requirements, NFR Design, Infrastructure Design — CONDITIONAL exactly as in the sequential flow) for every unit in the wave concurrently (PC-08 dispatch), producing each unit's `design.md`. No gate.
+2. **Code planning (parallel)**: create each unit's code generation plan (with TDD step ordering if TDD is enabled) concurrently. No gate.
 3. **Implementation (parallel)**: implement every unit in the wave concurrently, each in its own worktree (PC-05), each subagent following its approved plan, the frozen contracts (PC-08), and TDD/review extensions if enabled.
-4. **Per-unit review + merge**: run the subagent code review (if enabled) per unit inside its worktree; then, at Gate W3, present the wave's results and, on approval, the orchestrator merges the units in dependency order and runs the wave integration build/test (PC-05).
+4. **Per-unit review + merge**: run the subagent code review (if enabled) per unit inside its worktree as part of the unit loop; when every unit is `passed` or `blocked`, present Gate W3 and, on approval, the orchestrator merges the passed units in dependency order and runs the wave integration build/test (PC-05).
 
 A later wave MUST NOT start until the previous wave is merged and its integration check has run. Within a wave, per-stage rule files (`functional-design.md`, `code-generation.md`, etc.) still govern each unit — this rule changes *when and how many units run at once*, not what each stage does.
 
@@ -128,7 +135,7 @@ A later wave MUST NOT start until the previous wave is merged and its integratio
 
 **Per wave**:
 - For each unit, create branch `unit/{unit-name}` from the current base and `git worktree add` an isolated directory. Each subagent works only inside its own worktree.
-- After Gate W3 approval, the orchestrator merges units into the base in dependency order. On merge conflict, the orchestrator attempts resolution; if resolution would require changing a frozen contract or an approved plan, it STOPS and reports to the user rather than changing them.
+- After Gate W3 approval, the orchestrator merges units into the base in dependency order. On merge conflict, the orchestrator attempts resolution. If resolution would change a frozen contract's meaning or callers, or the approved scope (A), it does not merge that unit: the unit is set `blocked` with `blocked-report.md` and the other units continue. If resolution needs only a B-class contract adjustment or a plan detail, the orchestrator makes it, records a ruling, re-runs the affected unit's `doneWhen`, and proceeds.
 - After merging the wave, remove the worktrees and unit branches, then run the **wave integration build/test** (unit greens do not guarantee integrated greens). Integration failure is a blocking finding for that wave.
 - The next wave branches from the merged base.
 
@@ -136,27 +143,26 @@ A later wave MUST NOT start until the previous wave is merged and its integratio
 - Preflight ran; non-git / dirty-tree / same-path conditions were handled (fallback or Wave 0), not ignored
 - Each parallel unit was implemented in its own worktree/branch
 - Merges happened in dependency order, performed by the orchestrator
-- Conflicts requiring contract/plan changes were escalated, not silently resolved
+- Conflicts requiring A-class contract or scope changes blocked the unit with a report; B-class adjustments were recorded as rulings, not silently made
 - Worktrees/branches were cleaned up and a wave integration check ran after each merge
 
 ---
 
-## Rule PC-06: Batched Approval Gates (per wave)
+## Rule PC-06: One Wave Gate (W3)
 
-**Rule**: In parallel mode the sequential flow's per-unit gates (up to six per unit) are replaced by **three gates per wave**:
+**Rule**: In parallel mode the sequential flow's per-unit gates (up to six per unit) are replaced by **one gate per wave**, W3 (wave merge). The former W1 (wave design) and W2 (wave code plans) gates are removed (autonomy redesign 2026-10-17); design and code plans are recorded and executed without approval.
 
-| Gate | Content | What the user sees |
+| Gate | Content | What the user sees and does |
 |---|---|---|
-| W1 — wave design | all units' design-stage outputs for the wave | per-unit design summary table + document paths; approve or request changes per unit (only changed units are reworked) |
-| W2 — wave code plans | all units' code generation plans | per-unit plan summary + step counts |
-| W3 — wave merge | parallel implementation + per-unit review complete | per-unit: created/modified files, test results, review findings summary; on approval the orchestrator merges |
+| W3 — wave merge | every unit of the wave is `passed` or `blocked`; full regression ran once | per-unit table: status, created/modified files, `doneWhen` results, review findings summary, rulings count; the blocked bundle with alternatives; `design-view.html` (`construction/autonomous-unit-loop.md` §7). The user decides each blocked unit, reads the rulings, and leaves at least one question (recorded in `pm-questions.md`); on approval the orchestrator merges |
 
-Each gate MUST present a per-unit summary table so the reviewer can act unit by unit despite the batched gate. Requesting changes on one unit reworks only that unit; the others in the wave are unaffected.
+The gate MUST present a per-unit summary table so the user can act unit by unit. A decision on one blocked unit reworks only that unit; the others in the wave are unaffected.
 
 **Verification**:
-- Exactly the three wave gates were presented per wave (not per-unit gates)
-- Each gate included a per-unit summary table
-- A change request on one unit did not force rework of the whole wave
+- Exactly one wave gate (W3) was presented per wave (no W1/W2, no per-unit gates)
+- The gate included a per-unit summary table, the blocked bundle, and the design view
+- At least one PM question was recorded in `pm-questions.md` before the merge
+- A decision on one unit did not force rework of the whole wave
 - The user approved the merge (W3) before the orchestrator merged
 
 ---
@@ -176,10 +182,10 @@ The orchestrator collects each subagent's results and performs all shared-state 
 
 ## Rule PC-08: Parallel Dispatch and Frozen-Contract Enforcement
 
-**Rule**: Each unit in a wave is implemented by a subagent given a **context pack**: its own unit's design artifacts, its approved code generation plan, `unit-interface-contracts.md` (the frozen contracts it must honor and may consume), and the TDD rule if enabled. The pack does NOT include other units' in-progress work or the generation conversation.
+**Rule**: Each unit in a wave is implemented by a subagent given a **context pack**: its own unit's design artifacts, its approved code generation plan, `unit-interface-contracts.md` (the frozen contracts it must honor and may consume), and the TDD rule if enabled. For prd-flow import projects, the pack also includes `aidlc-docs/inception/requirements/business-logic-source.md`. The pack does NOT include other units' in-progress work or the generation conversation.
 
 Each subagent prompt MUST state:
-- **Do not change any frozen interface contract** (yours or another unit's). If fulfilling the plan appears to require a contract change, STOP and report an escalation instead of changing it.
+- **Do not change a frozen interface contract's meaning or callers** (yours or another unit's). If fulfilling the plan appears to require such a change (A), stop the unit and report it so the orchestrator can mark the unit `blocked` with `blocked-report.md`. If only a B-class adjustment is needed (optional field, nullable, exact error shape — `common/decision-authority.md` §5), report it to the orchestrator, which updates the contract file and records the ruling; then continue.
 - **Modify only files within your unit's declared code path** (and your worktree). Do not touch shared paths (Wave 0) or other units.
 - Follow the approved plan; keep tests green (and, if TDD is enabled, preserve red-before-green for new tests).
 
@@ -187,8 +193,8 @@ A wave with only one unit MAY be implemented directly by the main session withou
 
 **Verification**:
 - Each subagent's context pack contained its plan and the frozen contracts, and excluded other units' work and the generation conversation
-- Subagent prompts forbade contract changes and out-of-boundary writes, requiring escalation
-- No contract was changed by an implementation subagent; contract-change needs were escalated
+- Subagent prompts forbade A-class contract changes and out-of-boundary writes, requiring a blocked report
+- No contract was changed by an implementation subagent; A-class needs blocked the unit, and B-class adjustments were made by the orchestrator with a ruling
 - Single-unit waves did not incur unnecessary worktree/subagent overhead
 
 ---
@@ -198,7 +204,7 @@ A wave with only one unit MAY be implemented directly by the main session withou
 | Stage | Applicable Rules | Enforcement |
 |---|---|---|
 | Units Generation | PC-01, PC-02, PC-03 | Produce wave schedule + interface contracts; block on cycles/contract gaps |
-| CONSTRUCTION (parallel mode) | PC-04, PC-05, PC-06, PC-07, PC-08 | Execute waves with isolated worktrees, batched gates, orchestrator-only shared writes, frozen contracts; fall back to sequential if preconditions fail |
+| CONSTRUCTION (parallel mode) | PC-04, PC-05, PC-06, PC-07, PC-08 | Execute waves with isolated worktrees, one W3 gate per wave, orchestrator-only shared writes, frozen contracts (A/B per decision-authority §5); fall back to sequential if preconditions fail |
 
 At each stage:
 - Include a "Parallel Construction Compliance" section in the stage completion summary listing each applicable PC rule as compliant, non-compliant, or N/A
@@ -209,6 +215,6 @@ At each stage:
 ## Interaction with Other Extensions
 
 - **TDD**: applies per unit inside each worktree. Each implementation subagent runs its own red-green-refactor cycle for its unit; red/green records go in that unit's `code/` directory.
-- **Subagent Code Review**: the reviewer runs per unit inside that unit's worktree after implementation and before merge (Gate W3). The bounded auto-fix loop (CR-05) runs within the worktree. Merge (PC-05) happens only after the unit's review is clean.
+- **Subagent Code Review**: the reviewer runs per unit inside that unit's worktree after implementation and before merge (Gate W3). Fix rounds follow `construction/autonomous-unit-loop.md` §4–§5 (CR-05 is abolished) within the worktree. Merge (PC-05) happens only for units whose review has 0 Critical findings.
 - **Security Baseline / PBT**: enforce at their own stages per their Enforcement Integration; they apply per unit and are unaffected by parallelism.
-- **Single-unit or single-chain decompositions**: if every wave has one unit (a pure dependency chain), no units run concurrently, so PC-08 removes the worktree/subagent overhead and PC-05's merge is a no-op. The wave gates (PC-06) still apply — each single-unit wave gets W1/W2/W3 with its design stages batched into W1 — so this is **not identical** to the sequential per-stage flow, only free of parallelism overhead. Enabling the extension here mainly adds the planning artifacts plus the batched-gate structure.
+- **Single-unit or single-chain decompositions**: if every wave has one unit (a pure dependency chain), no units run concurrently, so PC-08 removes the worktree/subagent overhead and PC-05's merge is a no-op. The wave gate (PC-06) still applies — each single-unit wave ends at one W3 gate — so this is **not identical** to the sequential per-stage flow, only free of parallelism overhead. Enabling the extension here mainly adds the planning artifacts plus the wave-gate structure.

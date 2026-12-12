@@ -22,9 +22,10 @@
 • **No fixed sequences**: Stages execute in the order that makes sense for your specific task
 
 ## Your Team's Role:
-• **Answer questions** in dedicated question files using [Answer]: tags with letter choices (A, B, C, D, E)
-• **Option E available**: Choose "Other" and describe your custom response if provided options don't match
-• **Work as a team** to review and approve each phase before proceeding
+• **Make decisions in the session conversation** after the AI explains each option's behavior, benefit, cost, and recommendation
+• **Use Other when needed**: Describe a custom boundary in chat when the provided options do not fit
+• **Let the AI record decisions** in the phase Markdown ledger; users never need to edit answer tags or question files
+• **Approve INCEPTION phases and the CONSTRUCTION autonomy contract**; CONSTRUCTION then proceeds without per-stage approval and returns at wave merge gates (W3) with `design-view.html`, rulings, and blocked reports (see `common/decision-authority.md`)
 • **Collectively decide** on architectural approach when needed
 • **Important**: This is a team effort - involve relevant stakeholders for each phase
 
@@ -33,7 +34,7 @@
 ```mermaid
 flowchart TD
     Start(["User Request"])
-    
+
     subgraph INCEPTION["🔵 INCEPTION PHASE"]
         WD["Workspace Detection<br/><b>ALWAYS</b>"]
         RE["Reverse Engineering<br/><b>CONDITIONAL</b>"]
@@ -43,7 +44,7 @@ flowchart TD
         AppDesign["Application Design<br/><b>CONDITIONAL</b>"]
         UnitsG["Units Generation<br/><b>CONDITIONAL</b>"]
     end
-    
+
     subgraph CONSTRUCTION["🟢 CONSTRUCTION PHASE"]
         FD["Functional Design<br/><b>CONDITIONAL</b>"]
         NFRA["NFR Requirements<br/><b>CONDITIONAL</b>"]
@@ -52,20 +53,20 @@ flowchart TD
         CG["Code Generation<br/><b>ALWAYS</b>"]
         BT["Build and Test<br/><b>ALWAYS</b>"]
     end
-    
+
     subgraph OPERATIONS["🟡 OPERATIONS PHASE"]
         OPS["Operations<br/><b>PLACEHOLDER</b>"]
     end
-    
+
     Start --> WD
     WD -.-> RE
     WD --> RA
     RE --> RA
-    
+
     RA -.-> Stories
     RA --> WP
     Stories --> WP
-    
+
     WP -.-> AppDesign
     WP -.-> UnitsG
     AppDesign -.-> UnitsG
@@ -73,7 +74,7 @@ flowchart TD
     FD -.-> NFRA
     NFRA -.-> NFRD
     NFRD -.-> ID
-    
+
     WP --> CG
     FD --> CG
     NFRA --> CG
@@ -83,7 +84,7 @@ flowchart TD
     CG --> BT
     BT -.-> OPS
     BT --> End(["Complete"])
-    
+
     style WD fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
     style RA fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
     style WP fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
@@ -105,7 +106,7 @@ flowchart TD
     style OPERATIONS fill:#FFF59D,stroke:#F57F17,stroke-width:3px, color:#000
     style Start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#000
     style End fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#000
-    
+
     linkStyle default stroke:#333,stroke-width:2px
 ```
 

@@ -64,13 +64,6 @@ For medium priority cases, execute user stories if ANY of these apply:
 
 # PART 1: PLANNING
 
-## Step 0: Reuse Upstream Personas and Screen Specs (prd-flow integration)
-
-**IF the PRD was ingested from a prd-flow working directory** (SKILL.md STEP 0 path 0):
-- Load `prd-flow/{slug}/gate1/03-personas.md` and REUSE those personas as the story personas — do not invent a parallel persona set. Extend only if a persona needed for a story is missing, and note the addition.
-- Use `requirements/screens/` (`*.jsx` wireframes + `*_description.md`) as the user-journey source: screens map to journeys, and description documents supply acceptance-criteria details (validation, state transitions, edge cases).
-- Skip clarifying questions (Step 3) for areas these artifacts already answer; cite the source file instead.
-
 ## Step 1: Validate User Stories Need (MANDATORY)
 
 **CRITICAL**: Before proceeding with user stories, perform this assessment:
@@ -131,14 +124,15 @@ For medium priority cases, execute user stories if ANY of these apply:
 ## Step 3: Generate Context-Appropriate Questions
 **DIRECTIVE**: Thoroughly analyze the requirements and context to identify ALL areas where clarification would improve story quality and team understanding. Be proactive in asking questions to ensure comprehensive user story development.
 
-**CRITICAL**: Default to asking questions when there is ANY ambiguity or missing detail that could affect story quality. It's better to ask too many questions than to create incomplete or unclear stories.
+**CRITICAL**: Resolve every ambiguity that could affect story quality. Ask only user-owned decisions under `common/question-format-guide.md`; do not turn discoverable facts or delegated formatting details into questions.
 
-**See `common/question-format-guide.md` for question formatting rules**
+**See `common/question-format-guide.md` for session decision-dialogue rules**
 
-- EMBED questions using [Answer]: tag format
+- Present unresolved choices in chat; do not embed blank answer fields in the plan
 - Focus on ANY ambiguities, missing information, or areas needing clarification
 - Generate questions wherever user input would improve story creation decisions
 - **When in doubt, ask the question** - overconfidence leads to poor stories
+- Explain every internal term and each option's behavior, benefit, cost/risk, and recommendation before asking
 
 **Question categories to evaluate** (consider ALL categories):
 - **User Personas** - Ask about user types, roles, characteristics, and motivations
@@ -152,7 +146,7 @@ For medium priority cases, execute user stories if ANY of these apply:
 
 ## Step 4: Include Mandatory Story Artifacts in Plan
 - **ALWAYS** include these mandatory artifacts in the story plan:
-  - [ ] Generate stories.md with user stories following INVEST criteria
+  - [ ] Generate stories.md with user stories following the Independent, Negotiable, Valuable, Estimable, Small, and Testable (INVEST) criteria
   - [ ] Generate personas.md with user archetypes and characteristics
   - [ ] Ensure stories are Independent, Negotiable, Valuable, Estimable, Small, Testable
   - [ ] Include acceptance criteria for each story
@@ -169,24 +163,24 @@ For medium priority cases, execute user stories if ANY of these apply:
 - Allow for hybrid approaches with clear decision criteria
 
 ## Step 6: Store Story Plan
-- Save the complete story plan with embedded questions in `aidlc-docs/inception/plans/` directory
+- Save the complete story plan in `aidlc-docs/inception/plans/` directory
 - Filename: `story-generation-plan.md`
-- Include all [Answer]: tags for user input
+- Include an agent-owned `Decision Records` section containing only decisions already made in chat; do not add blank answer fields
 - Ensure plan is comprehensive and covers all story development aspects
 
 ## Step 7: Request User Input
-- Ask user to fill in all [Answer]: tags directly in the story plan document
-- Emphasize importance of audit trail and decision documentation
-- Provide clear instructions on how to fill in the [Answer]: tags
-- Explain that all questions must be answered before proceeding
+- Present the next unresolved story-planning decision in chat using `common/question-format-guide.md`
+- Explain the options and recommendation in plain language
+- Tell the user the agent will record the decision after the response; do not request document editing
+- Explain that all material decisions must be resolved before proceeding
 
-## Step 8: Collect Answers
-- Wait for user to provide answers to all questions using [Answer]: tags in the document
-- Do not proceed until ALL [Answer]: tags are completed
-- Review the document to ensure no [Answer]: tags are left blank
+## Step 8: Receive and Record Session Decisions
+- Wait for the user's response in chat
+- Validate the response, then write it into the plan's `Decision Records` section and update `audit.md`
+- Do not proceed until every material story-planning decision is explicitly resolved and recorded
 
-## Step 9: ANALYZE ANSWERS (MANDATORY)
-Before proceeding, you MUST carefully review all user answers for:
+## Step 9: VALIDATE SESSION DECISIONS (MANDATORY)
+Before proceeding, you MUST carefully review all user chat responses for:
 - **Vague or ambiguous responses**: "mix of", "somewhere between", "not sure", "depends", "maybe", "probably"
 - **Undefined criteria or terms**: References to concepts without clear definitions
 - **Contradictory answers**: Responses that conflict with each other
@@ -197,7 +191,7 @@ Before proceeding, you MUST carefully review all user answers for:
 
 ## Step 10: MANDATORY Follow-up Questions
 If the analysis in step 9 reveals ANY ambiguous answers, you MUST:
-- Create a separate clarification questions file using [Answer]: tags
+- Ask the smallest follow-up question in chat and record the resolved decision in the same plan ledger
 - DO NOT proceed to approval until ALL ambiguities are completely resolved
 - **CRITICAL**: Be thorough - ask follow-up questions for every unclear response
 - Examples of required follow-ups:
@@ -219,16 +213,20 @@ If the analysis in step 9 reveals ANY ambiguous answers, you MUST:
 - Before asking for approval, log the prompt with timestamp in `aidlc-docs/audit.md`
 - Include the complete approval prompt text
 - Use ISO 8601 timestamp format
+- Set User Stories Part 1 (Planning) to `AWAITING_APPROVAL` in `aidlc-state.md`; do not mark the plan approved or start generation
 
 ## Step 13: Wait for Explicit Approval of Plan
-- Do not proceed until the user explicitly approves the story approach
-- Approval must be clear and unambiguous
-- If user requests changes, update the plan and repeat the approval process
+- Present these choices in the active session, localized to the conversation language:
+  - **Request Changes** — Behavior: keep story planning open, revise the methodology or plan, and revalidate its decisions. Benefit: fixes story structure before generation. Cost/risk: delays story generation.
+  - **Approve Plan & Generate** — Behavior: freeze the story-generation method and sequence, mark Part 1 complete only after this reply, and begin generation. Benefit: gives generation one approved plan. Cost/risk: later method changes may require regenerating stories and personas.
+- Recommend approval only when every material planning decision is resolved and the plan covers the approved requirements; otherwise recommend changes and name the gap.
+- Do not proceed until the user explicitly chooses. If changes are requested, keep `AWAITING_APPROVAL`, update the plan, and repeat the gate.
 
 ## Step 14: Record Approval Response
 - Log the user's approval response with timestamp in `aidlc-docs/audit.md`
 - Include the exact user response text
 - Mark the approval status clearly
+- Only after explicit approval, mark User Stories Part 1 complete and allow Part 2 to begin
 
 ---
 
@@ -272,13 +270,13 @@ If the analysis in step 9 reveals ANY ambiguous answers, you MUST:
         - Format: "User stories generation has created [description]:"
         - List key personas generated (bullet points)
         - List user stories created with counts and organization
-        - Mention story structure and compliance (INVEST criteria, acceptance criteria)
+        - Mention story structure and compliance (Independent, Negotiable, Valuable, Estimable, Small, and Testable (INVEST) criteria and acceptance criteria)
         - DO NOT include workflow instructions ("please review", "let me know", "proceed to next phase", "before we proceed")
         - Keep factual and content-focused
-     3. **Formatted Workflow Message** (mandatory): Always end with this exact format:
+     3. **Formatted Workflow Message** (mandatory): End with this structure, translating all user-facing labels and option fields to the conversation language:
 
 ```markdown
-> **📋 <u>**REVIEW REQUIRED:**</u>**  
+> **📋 <u>**REVIEW REQUIRED:**</u>**
 > Please examine the user stories and personas at: `aidlc-docs/inception/user-stories/stories.md` and `aidlc-docs/inception/user-stories/personas.md`
 
 
@@ -287,8 +285,10 @@ If the analysis in step 9 reveals ANY ambiguous answers, you MUST:
 >
 > **You may:**
 >
-> 🔧 **Request Changes** -  Ask for modifications to the stories or personas based on your review  
-> ✅ **Approve & Continue** - Approve user stories and proceed to **Workflow Planning**
+> 🔧 **Request Changes** — Behavior: keep User Stories open, revise stories or personas, and rerun coverage checks. Benefit: fixes user-value or acceptance gaps before planning. Cost/risk: delays Workflow Planning.
+> ✅ **Approve & Continue** — Behavior: freeze stories and personas as planning inputs, mark the stage complete after this reply, and proceed to **Workflow Planning**. Benefit: provides a stable user-centered scope. Cost/risk: later story changes may require plan and unit remapping.
+>
+> **Recommendation:** Approve only when coverage and acceptance checks pass and the stories reflect the intended users; otherwise request changes and name the gap.
 
 ---
 ```
@@ -314,7 +314,8 @@ If the analysis in step 9 reveals ANY ambiguous answers, you MUST:
 
 ## Planning Phase Rules
 - **CONTEXT-APPROPRIATE QUESTIONS**: Only ask questions relevant to this specific context
-- **MANDATORY ANSWER ANALYSIS**: Always analyze answers for ambiguities before proceeding
+- **MANDATORY SESSION-DECISION VALIDATION**: Always analyze chat responses for ambiguities before proceeding
+- **SESSION DECISIONS**: Ask in chat and let the agent write the decision record; never ask the user to edit Markdown
 - **NO PROCEEDING WITH AMBIGUITY**: Must resolve all vague answers before generation
 - **EXPLICIT APPROVAL REQUIRED**: User must approve plan before generation starts
 
@@ -326,7 +327,7 @@ If the analysis in step 9 reveals ANY ambiguous answers, you MUST:
 - **VERIFY COMPLETION**: Ensure all story artifacts are complete before proceeding
 
 ## Completion Criteria
-- All planning questions answered and ambiguities resolved
+- All planning decisions explicitly made in chat, recorded by the agent, and free of unresolved ambiguity
 - Story plan explicitly approved by user
 - All steps in story generation plan marked [x]
 - All story artifacts generated according to plan (stories.md, personas.md)

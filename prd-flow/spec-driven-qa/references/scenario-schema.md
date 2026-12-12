@@ -117,6 +117,18 @@ Each step has these fields:
 
 Examples of valid arguments are `route_ref`, `control_ref`, and `fixture_value_ref`. An XPath, screen coordinate, live product URL, password, or session token is not valid scenario input.
 
+For Android, `wait_for.arguments.control_ref` identifies a key in the project configuration's `locators` map. Omitting `arguments.state` defaults to `present`, as does a legacy scenario's `null` input. The compiler freezes the resolved locator and state in the runbook, and the adapter sends them as the external MCP action's `target` and `state`.
+
+| Android `wait_for` state | Condition |
+| --- | --- |
+| `present` / `absent` | At least one matching element is present / no matching element is present in the currently rendered view. |
+| `enabled` / `disabled` | Exactly one element matches and its Appium `enabled` attribute equals the string `"true"` / `"false"`. |
+| `checked` / `unchecked` | Exactly one element matches and its Appium `checked` attribute equals the string `"true"` / `"false"`. |
+
+For exact matches, the compiler chooses the first available candidate in this order: `accessibility_id`, `id`, `text`. The QA adapter does not select `xpath` or `class_name`. For substring checks, configure `text_contains` (visible text) or `description_contains` (accessibility content description) as the only candidate for its key. Both accept only `wait_for` with `present` or `absent`. The compiler rejects mixed candidates, substring targets for `tap` or `fill`, and substring targets for attribute checks.
+
+For example, to check that a name does not appear in either channel, use two `wait_for` steps with `state: "absent"` and separate control references. When the screen spans multiple viewports, scroll with `swipe` and repeat both checks in each section. An absence check passes on the first lookup if the string is already absent.
+
 ### 3.5 Expectations
 
 Each expectation has this exact minimum shape:
@@ -214,7 +226,7 @@ An unsupported tuple is a contract error at scenario authoring time. A valid con
 
 ## 5. Mutation and fixture safety
 
-`launch`, `tap`, `fill`, `press_key`, and `back` are potential mutations for Android native scenarios. A planner MUST label each of these actions `potential` or `confirmed`; it MUST NOT label them `none`.
+`launch`, `tap`, `fill`, `press_key`, `back`, and `open_notifications` are potential mutations for Android native scenarios. A planner MUST label each of these actions `potential` or `confirmed`; it MUST NOT label them `none`.
 
 A conforming runner applies four safeguards:
 

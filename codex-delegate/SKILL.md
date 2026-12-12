@@ -17,8 +17,6 @@ description: >
 
 실행 작업을 Codex에 위임하되, 설계(자립 SPEC)와 검증(이중 교차검증 + 결정론 게이트)을 Claude가 쥐는 파이프라인. 서로 다른 두 경로로 실증됐다:
 
-- **실증 1 — companion 경로**: knowledge-base Phase 1(정책 원문 이관·구조화). Round 1 반려(파싱 시 원자 59% 소실) 후 SPEC 수정, Round 2 조건부 승인.
-- **실증 2 — `codex exec` + 태스크 체인**: manager PRD-A 구현. PRD를 태스크 4개로 절단, 태스크마다 worktree 격리·위임·검토·병합 사이클. 태스크당 실소비 약 4만 토큰(캐시 적중 91%).
 
 ## 실행 절차 (진입 시 이 순서대로)
 
@@ -28,7 +26,7 @@ description: >
 4. Phase 1~4를 수행한다. 단계별 상세:
    - SPEC 작성 전 `references/spec-guide.md`를 읽어라 (실증에서 반려를 부른 SPEC 결함과 교정 규율).
    - 명령 실행 시 `references/commands.md`를 참조하라 (복붙 가능한 전체 명령).
-   - Phase 2 착수 전 `references/pitfalls.md`를 읽어라 (이미 겪은 함정 9건 — 반복 금지).
+   - Phase 2 착수 전 `references/pitfalls.md`를 읽어라 (이미 겪은 함정 15건 — 반복 금지).
 
 ## Phase 0 — 적합성 판정
 
@@ -112,10 +110,3 @@ description: >
 
 - **Codex adversarial-review의 대형 diff hung 근본 원인 미규명.** 회피책만 있다: diff를 작게 쪼개고 Claude evaluator를 주 게이트로 둔다.
 - **loop-harness 결합 방식 미설계.** 다회 반복 위임을 loop-harness의 어느 단계에 끼울지 미확정. v1은 단일 패스 + 수동 재실행.
-
-## 산 교재 (실증 원본 — SPEC 작성이 막히면 열어볼 것)
-
-- `~/knowledge-base/_codex-inbox/TASK-SPEC.md` — 결함 있는 v1 SPEC (Round 1 반려 원인).
-- `~/knowledge-base/_codex-inbox/TASK-SPEC-v2.md` — 교정한 v2 SPEC (Round 2 승인).
-- `~/knowledge-base/kb/example-domain/policy/example-output.md` — v2가 만든 승인 산출물.
-- v1과 v2의 diff가 "좋은 SPEC 규율"의 산 교재다. `references/spec-guide.md`는 이 대조에서 추출했다.
