@@ -890,6 +890,7 @@ V1 task를 줄임 없이 모두 기재하고 7개 stage의 required·not applica
    - 입력: `notion-pages/full-prd.md`, `auto-backward/`의 원본
    - context.json 동봉
    - 지정된 Notion 부모 아래 Full PRD를 생성하거나 등록된 Full PRD 페이지를 갱신
+   - **에이전트 사양 발행 (기본 정책)**: `auto-backward/08-ai-agent-spec.md`가 있으면 검토를 통과한 사양을 Full PRD 페이지의 하위 페이지로 발행하고, Full PRD 상단(상태 콜아웃 아래)에 「에이전트 사양」 표를 넣는다. 표는 에이전트 이름에 사양 페이지 텍스트 링크를 건 「에이전트」 열과 한 줄 설명인 「하는 일」 열로 만든다. 판본 처리와 확인 방법은 [Full PRD 템플릿](../shared/references/full-prd-template.md)의 「에이전트 사양 표」를 따른다.
 
 3. 사용자에게 Notion 페이지 링크 전달 후 **다음 단계 자동 핸드오프**. `split_roles`면 아래 와이어프레임 핸드오프 대신 `prd-to-tickets`를 호출하고(와이어프레임·디스크립션 단계 없음), 화면 흐름 절을 디자이너에게 공유할 때 Figma 프레임 이름을 화면 목록 표의 화면 이름과 같게 써 달라고 안내한다. `full_spec`이면:
 
