@@ -455,6 +455,7 @@ notion-organizer 호출
 1. `context.json.notion_pages.full_prd_id`가 없으면 지정된 부모 아래 Full PRD를 생성하고 ID를 기록한다. 있으면 승인된 범위를 갱신한다.
 2. 생성 소스는 `notion-pages/full-prd.md`다. 형식·문제 표·KPI 구성은 `../shared/references/full-prd-template.md`, Epic 핵심 요구사항 소제목은 `../prd-builder-discovery/references/full-prd-epic-guidelines.md` §4를 따른다.
 3. 표·콜아웃·토글을 Notion 블록으로 옮기고 재조회해 본문·계층·참조를 대조한다. 변경 이력과 버전 처리는 `prd-sync`의 Notion 반영 규칙을 따른다.
+4. 에이전트 사양이 있으면 사양을 Full PRD의 하위 페이지로 두고, 상태 콜아웃 아래에 「에이전트 사양」 표(에이전트 이름에 하위 사양 페이지 텍스트 링크 + 한 줄 설명)를 넣는다. 규칙은 `../shared/references/full-prd-template.md`의 「에이전트 사양 표」를 따른다.
 
 ---
 
