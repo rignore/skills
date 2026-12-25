@@ -45,6 +45,23 @@ description: 요구사항 문서(PRD) 하나만 주면 AWS AI-Driven Development
 
 **업무 규칙을 추정해야 하는 자리를 만나면 멈추고 묻는다.** 무엇이 비었고 누가 답해야 하는지를 함께 전달한다. 이것은 결정 권한 A(범위)다. CONSTRUCTION 자율 모드에서는 그 유닛만 `blocked`로 두고 `blocked-report.md`를 남긴 뒤 다른 유닛을 계속 진행하며, 질문은 유닛 시작 전 일괄 질의나 W3 파동 게이트에서 한다(`rules/common/decision-authority.md`). 판정 기준은 `prd-flow`의 [기획자와 개발자의 책임 경계](../prd-flow/prd-builder-auto/references/planner-developer-rnr.md) §6과 같다.
 
+### 상태 태그가 붙은 PRD·사양을 받았을 때 (2026-08-27 신설)
+
+기획 단계에서 만든 에이전트 사양에는 항목마다 상태 태그가 붙어 있을 수 있다. **이 워크플로우가 기획과 개발 사이의 개발 쪽을 맡으므로, 태그별로 다르게 다룬다.**
+
+| 태그 | 이 워크플로우가 할 일 |
+|---|---|
+| `[기획 확정]` | **바꾸지 않는다.** 업무 의미는 확정된 계약이다 |
+| `[개발 위임]` | **이 워크플로우가 확정한다.** 기획자가 적은 업무 제약과 수용 기준을 만족하는 기술 계약을 CONSTRUCTION 단계에서 정하고, 무엇을 왜 그렇게 정했는지 산출물에 남긴다 |
+| `[확정 · 재검토 대상]` | 확정값으로 구현하되 **재검토 표시를 코드 주석과 산출물에 함께 남긴다** |
+| `[미결]` | **진행하지 않고 사용자에게 되돌린다.** 업무 규칙을 이 워크플로우가 추정하면 그 오류는 구현이 끝난 뒤에야 드러난다 |
+
+**업무 규칙을 추정해야 하는 자리를 만나면 멈추고 묻는다.** 무엇이 비었고 누가 답해야 하는지를 함께 전달한다. 멈추는 조건은 셋이다.
+
+1. 구현하려면 새로운 업무 규칙을 추정해야 한다.
+2. 결과가 요구사항과 맞는지 판단하려면 코드나 프롬프트 내부를 해석해야 한다.
+3. 판단 기준의 출처와 적용 조건을 추적할 수 없다.
+
 > 범위에서 제외할 항목이 있으면 `requirements/constraints.md`도 함께 입력으로 읽는다.
 > PRD 파일명/개수/형식은 자유다 — 핵심은 "무엇을 만들지"가 문서로 확정되는 것.
 > **옵션 1이 적용된 경우**: STEP 1은 그대로 진행하되(Workspace Detection 포함, `workflow.md` 미변경), `workflow.md`의 Requirements Analysis·User Stories 두 단계만 `rules/inception/requirements-analysis.md`/`rules/inception/user-stories.md` 대신 `rules/inception/prd-flow-import.md`의 PART 2/PART 3를 실행한다. 나머지 모든 단계(Workspace Detection, Workflow Planning, Application Design, Units Generation, CONSTRUCTION 등)는 `workflow.md` 그대로 따른다.
